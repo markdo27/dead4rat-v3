@@ -20,9 +20,13 @@ const FILES = [
   'd4r-idle.d.ts',
   'd4r-quality.js',
   'd4r-quality.d.ts',
+  'd4r-audio.js',
+  'd4r-audio.d.ts',
+  'd4r-midi.js',
+  'd4r-midi.d.ts',
 ];
-// FAULT layer (MIT, JAS.BLACK): copied into a fault/ folder next to the kit files. The licence goes over unchanged.
-const FAULT_FILES = ['fault/fault-engine.js', 'fault/d4r-fault.js', 'fault/d4r-fault.css', 'fault/d4r-fault.d.ts', 'fault/LICENSE-FAULT.txt'];
+// FAULT layer (MIT, JAS.BLACK; TAPE pass after ntsc-rs, MIT): copied into a fault/ folder next to the kit files. The licences go over unchanged.
+const FAULT_FILES = ['fault/fault-engine.js', 'fault/d4r-fault.js', 'fault/d4r-fault.css', 'fault/d4r-fault.d.ts', 'fault/LICENSE-FAULT.txt', 'fault/LICENSE-NTSCRS.txt'];
 const CHECK_ONLY = process.argv.includes('--check');
 
 let drifted = false;
