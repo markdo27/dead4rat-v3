@@ -16,7 +16,7 @@
     <noscript><link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet"></noscript>
     <link rel="stylesheet" href="ui-kit/d4r-tokens.css?v=799b1bca">
     <link rel="stylesheet" href="ui-kit/d4r-shell.css?v=fd1d2f5b">
-    <link rel="stylesheet" href="style.css?v=ad43d89a">
+    <link rel="stylesheet" href="style.css?v=394dd97a">
 
     <script src="https://unpkg.com/react@18.3.1/umd/react.production.min.js" crossorigin></script>
     <script src="https://unpkg.com/react-dom@18.3.1/umd/react-dom.production.min.js" crossorigin></script>
@@ -29,16 +29,16 @@
     <!-- Engine: plain scripts, no build step. The AI libraries are NOT loaded
          here — engine/ai.js fetches them the first time tracking is switched on. -->
     <script src="engine/fx.js?v=9670a184"></script>
-    <script src="engine/gen.js?v=4c5faeef"></script>
-    <script src="engine/state.js?v=f14b029b"></script>
-    <script src="engine/renderer.js?v=e50cc980"></script>
+    <script src="engine/gen.js?v=880199ac"></script>
+    <script src="engine/state.js?v=4313a646"></script>
+    <script src="engine/renderer.js?v=c446469e"></script>
     <script src="engine/audio.js?v=b0a491d6"></script>
     <script src="engine/camera.js?v=4e9caea0"></script>
     <script src="engine/media.js?v=0d24a6fa"></script>
-    <script src="engine/tracking.js?v=779d59d7"></script>
-    <script src="engine/ai.js?v=9c6dc1e5"></script>
+    <script src="engine/tracking.js?v=593439cc"></script>
+    <script src="engine/ai.js?v=8823a92b"></script>
     <script src="engine/scenes.js?v=86052f0c"></script>
-    <script src="engine/deck.js?v=bb1ef05a"></script>
+    <script src="engine/deck.js?v=f7f46d11"></script>
 
     <!-- UI: ui.bundle.js is ui/*.jsx precompiled by `npm run build`.
          Add ?dev to the URL (or delete the bundle) to compile ui/*.jsx in the
@@ -58,7 +58,7 @@
         }
         if (/[?&]dev\b/.test(location.search)) return dev();
         var s = document.createElement('script');
-        s.src = 'ui.bundle.js?v=db4e6af8';
+        s.src = 'ui.bundle.js?v=78834276';
         s.onerror = dev;
         document.body.appendChild(s);
     })();

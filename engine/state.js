@@ -20,11 +20,27 @@
 const { FX_DEFS, FX_BY_KEY, GEN_PARAMS, GEN_BY_KEY } = window.D4R;
 
 const LFO_WAVES = ['sin', 'tri', 'saw', 'rnd'];
-// Scenes that were merged or retired → closest surviving scene (old presets / links).
+// Scenes that were merged or retired -> closest surviving scene (old presets / links).
 const GEN_ALIASES = {
-    'ACID TUNNEL': 'CUBE FIELD', 'QUAT JULIA': 'MANDELBULB', 'MANDELBOX': 'SIERPINSKI', 'VORONOI': 'GYROID',
-    'MYCELIUM': 'FLOW FIELD', 'PORTAL STORM': 'NEON HELIX',
-    'RADIANT HORIZON': 'SOLAR CORONA', 'FRACTAL PYRAMID': 'MANDELBULB', 'NEON CAVES': 'BIO ABYSS',
+    'GRID TUNNEL': 'BRUTAL GRID',
+    'CUBE FIELD': 'MONOLITH',
+    'BIO ABYSS': 'LIQUID CHROME',
+    'NEON HELIX': 'KINETIC RIBBON',
+    'MANDELBULB': 'LIQUID CHROME',
+    'SIERPINSKI': 'MONOLITH',
+    'SOLAR CORONA': 'TOPO CONTOUR',
+    'BUBBLE BATH': 'DOT MATRIX',
+    'FLOW FIELD': 'KINETIC RIBBON',
+    'WAVE COLLAPSE': 'WAVE FIELD',
+    'ACID TUNNEL': 'MONOLITH',
+    'QUAT JULIA': 'LIQUID CHROME',
+    'MANDELBOX': 'MONOLITH',
+    'VORONOI': 'GYROID',
+    'MYCELIUM': 'KINETIC RIBBON',
+    'PORTAL STORM': 'KINETIC RIBBON',
+    'RADIANT HORIZON': 'TOPO CONTOUR',
+    'FRACTAL PYRAMID': 'MONOLITH',
+    'NEON CAVES': 'LIQUID CHROME',
 };
 const BANDS = ['BASS', 'MID', 'HIGH'];
 

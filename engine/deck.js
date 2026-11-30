@@ -19,7 +19,6 @@ const QUALITY_STEPS = [
 ];
 const QUALITY_FIXED = { LOW: 1, MED: 3, HIGH: 5 };
 const PREFS_KEY = 'd4r_prefs_v1';
-const EMOTION_HUE = { neutral: 0, happy: 0.12, surprise: 0.3, sad: 0.6, fear: 0.72, angry: 0.95, disgust: 0.4 };
 
 const readPrefs = () => { try { return JSON.parse(localStorage.getItem(PREFS_KEY) || '{}'); } catch (e) { return {}; } };
 
@@ -48,16 +47,14 @@ class Deck {
         this.media = new D.MediaLayers();
         this.blobs = new D.BlobTracker();
         this.overlay = new D.TrackingOverlay();
-        this.human = new D.HumanEngine();
         this.mask = new D.MaskEngine();
         this.scenes = new D.SceneBank();
         this.midi = new D.Midi((i) => this.fireScene(i), (t, v) => this._midiCC(t, v));
 
-        this.gesture = { on: false, fx: ['lens', 'energy'], source: 'AUTO', palm: [0.5, 0.5], pinch: 0, span: 0,
-                         shockT: 0, present: false, lastSeen: 0, via: '', _pinched: false };
-        this.blobTrack = false;       // user asked for motion blobs (with boxes)
-        this.showOverlay = true;      // draw boxes / skeleton over the image
-        this.faceDrive = false;
+        this.gesture = { on: false, fx: ['lens', 'energy'], palm: [0.5, 0.5], pinch: 0, span: 0,
+                         shockT: 0, present: false, lastSeen: 0, via: 'MOTION', _pinched: false };
+        this.blobTrack = false;
+        this.showOverlay = true;
         this.isolate = false;
 
         this.wet = {};
@@ -143,7 +140,7 @@ class Deck {
         this.emit();
     }
 
-    setPaused(p) { this.paused = p; this.human.paused = p; this.emit(); }
+    setPaused(p) { this.paused = p; this.emit(); }
 
     // ── Look editing ───────────────────────────────────────────────────────
     _edit() { if (this.morph) this._finishMorph(); this.activeScene = -1; }
@@ -422,25 +419,13 @@ class Deck {
         this.emit();
     }
 
-    // ── AI / tracking ──────────────────────────────────────────────────────
-    async toggleHuman() {
-        if (this.human.state === 'on' || this.human.state === 'loading') { this.human.stop(); this.emit(); return; }
-        if (!this.camera.on) { this.notify('Turn the camera on first', 'warn'); return; }
-        const p = this.human.start(this.camera.video);
-        this.emit();
-        await p;
-        if (this.human.state === 'error') this.notify(this.human.error, 'warn');
-        this.emit();
-    }
-    setHumanModule(k, on) { this.human.setModule(k, on); this.emit(); }
+    // ── Motion & cut-out ───────────────────────────────────────────────────
     toggleGesture() { this.gesture.on = !this.gesture.on; this.emit(); }
     toggleGestureFx(key) {
         const f = this.gesture.fx;
         this.gesture.fx = f.includes(key) ? f.filter(k => k !== key) : GESTURE_DEFS.map(d => d.key).filter(k => k === key || f.includes(k));
         this.emit();
     }
-    setGestureSource(s) { this.gesture.source = s; this.emit(); }
-    toggleFaceDrive() { this.faceDrive = !this.faceDrive; this.emit(); }
     async toggleIsolate() {
         if (this.isolate) { this.isolate = false; this.emit(); return; }
         if (!this.camera.on) { this.notify('Turn the camera on first', 'warn'); return; }
@@ -624,11 +609,7 @@ class Deck {
             this.renderer.uploadMask(this.mask.canvas, this.mask.version);
         }
 
-        const handReady = this.human.state === 'on' && this.human.modules.hands;
-        const g0 = this.gesture;
-        const blobsOn = this.blobTrack || (g0.on && (g0.source === 'MOTION' || (g0.source === 'AUTO' && !(handReady && this.human.hands > 0))));
-        // Coming back on (e.g. AUTO after the hand is lost): start from a fresh
-        // frame, not the stale one from when it was paused.
+        const blobsOn = this.blobTrack || this.gesture.on;
         if (blobsOn && !this.blobs.enabled) this.blobs.reset();
         this.blobs.enabled = blobsOn;
         if (fresh || this.media.active) this._lastFresh = t;
@@ -653,19 +634,13 @@ class Deck {
     _stepGesture(t, dt) {
         const g = this.gesture;
         if (!g.on) { g.present = false; return; }
-        const disp = this.renderer.disp;
-        let target = null, pinch = 0, span = 0, via = '';
-        const h = this.human;
-        if (g.source !== 'MOTION' && h.state === 'on' && h.palm && h.hands > 0) {
-            target = this._toView(...this.camera.toScreen(h.palm.x, h.palm.y, disp.w, disp.h));
-            pinch = h.pinch; span = h.span; via = 'HAND';
-        } else if (g.source !== 'HAND' && this.blobs.enabled) {
+        let target = null, pinch = 0, span = 0;
+        if (this.blobs.enabled) {
             const L = this.blobs.lead();
             if (L && this.blobs.count > 0) {
                 target = this._toView(L.x, L.y);
                 pinch = L.strength;
                 span = L.second ? Math.min(1, Math.hypot((L.second.x0 + L.second.x1) / 2 - L.x, (L.second.y0 + L.second.y1) / 2 - L.y) * 1.5) : 0;
-                via = 'MOTION';
             }
         }
         if (target) {
@@ -673,7 +648,7 @@ class Deck {
             g.palm[1] += (target[1] - g.palm[1]) * 0.35;
             g.lastSeen = t;
         }
-        g.via = via || g.via;
+        g.via = 'MOTION';
         g.pinch += ((target ? pinch : 0) - g.pinch) * 0.3;
         g.span += ((target ? span : 0) - g.span) * 0.3;
         g.present = t - g.lastSeen < 600;
@@ -681,7 +656,6 @@ class Deck {
         if (pinched && !g._pinched) g.shockT = 0.001;
         g._pinched = pinched;
         if (g.shockT > 0) { g.shockT += (this._rawDt || dt) / 1000; if (g.shockT >= 1) g.shockT = 0; }
-        // Glow-type gestures fade out over ~0.3 s instead of vanishing when the hand is lost.
         g.fade = Math.max(0, Math.min(1, (g.fade || 0) + (g.present ? 1 : -1) * dt / 300));
     }
 
@@ -707,11 +681,6 @@ class Deck {
         let gen = null;
         if (L.gen.mode !== 'OFF') {
             const values = D.resolveGenValues(L.gen, time, L.mod);
-            if (this.faceDrive && this.human.state === 'on' && this.human.faceDetected) {
-                values.rotateY += this.human.yaw * 1.6;
-                values.rotateX += this.human.pitch * 1.2;
-                values.colorA = (values.colorA + (EMOTION_HUE[this.human.emotion] || 0)) % 1;
-            }
             const band = L.gen.band;
             // Scene clock runs at SPEED, so SPEED 0 really freezes the scene.
             this._genT = ((this._genT || 0) + (this._dt || 0) / 1000 * values.speed) % 3600;
@@ -758,22 +727,16 @@ class Deck {
 
     _drawOverlay() {
         const showBlobs = this.blobTrack && this.showOverlay;
-        const showHuman = this.showOverlay && this.human.state === 'on' && !!this.human.raw;
-        const vis = showBlobs || showHuman;
-        this.overlay.setVisible(vis);
-        if (!vis) { this._ovKey = ''; return; }
+        this.overlay.setVisible(showBlobs);
+        if (!showBlobs) { this._ovKey = ''; return; }
         const disp = this.renderer.disp, v = this.view;
-        // Redraw only when there is something new to draw.
-        const key = `${showBlobs && this.blobs.seq}|${showHuman && this.human.seq}|${disp.w}x${disp.h}+${disp.left}+${disp.top}|${v.flipH}${v.flipV}${v.rotation}|${this.camera.mirror}`;
+        const key = `${this.blobs.seq}|${disp.w}x${disp.h}+${disp.left}+${disp.top}|${v.flipH}${v.flipV}${v.rotation}|${this.camera.mirror}`;
         if (key === this._ovKey) return;
         this._ovKey = key;
         this.overlay.place(disp);
-        const cam = this.camera;
         this.overlay.draw({
-            blobs: showBlobs ? this.blobs.blobs : null,
+            blobs: this.blobs.blobs,
             blobToPx: (x, y) => { const s = this._toView(x, y); return [s[0] * disp.w, s[1] * disp.h]; },
-            human: showHuman ? this.human : null,
-            humanToPx: (x, y) => { const s = this._toView(...cam.toScreen(x, y, disp.w, disp.h)); return [s[0] * disp.w, s[1] * disp.h]; },
             persist: this.blobs.persist,
         });
     }

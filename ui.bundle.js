@@ -349,9 +349,6 @@ function GenPanel() {
     type: "button",
     key: d.key,
     className: cx('gen-tile', g.mode === d.key && 'on'),
-    style: {
-      '--fog': `rgb(${d.fog.map(v => Math.round(Math.min(1, v * 6) * 255)).join(',')})`
-    },
     "aria-pressed": g.mode === d.key,
     onClick: () => deck.setGenMode(d.key)
   }, d.key)))))), React.createElement(Section, {
@@ -700,215 +697,33 @@ function AudioPanel() {
     className: "hint"
   }, "Pick B / M / H on any effect or on the generator to make it react to that band.")));
 }
-function HeadBars() {
-  const refs = {
-    yaw: React.useRef(null),
-    pitch: React.useRef(null),
-    roll: React.useRef(null)
-  };
-  const txt = {
-    yaw: React.useRef(null),
-    pitch: React.useRef(null),
-    roll: React.useRef(null)
-  };
-  const lastT = React.useRef(0);
-  useFrame(d => {
-    const now = performance.now();
-    if (now - lastT.current < 150) return;
-    lastT.current = now;
-    for (const k of ['yaw', 'pitch', 'roll']) {
-      const v = d.human[k] || 0;
-      if (refs[k].current) {
-        refs[k].current.style.left = `${50 + Math.min(0, v) * 50}%`;
-        refs[k].current.style.width = `${Math.abs(v) * 50}%`;
-      }
-      if (txt[k].current) txt[k].current.textContent = `${Math.round(d.human[k + 'Deg'] || 0)}°`;
-    }
-  });
-  return ['yaw', 'pitch', 'roll'].map(k => React.createElement("div", {
-    className: "meter",
-    key: k
-  }, React.createElement("span", {
-    className: "meter-label"
-  }, k.toUpperCase()), React.createElement("div", {
-    className: "meter-track centered"
-  }, React.createElement("div", {
-    ref: refs[k],
-    className: "meter-fill abs"
-  })), React.createElement("span", {
-    ref: txt[k],
-    className: "meter-value"
-  }, "0\xB0")));
-}
-function AiPanel() {
-  const deck = useDeck();
-  const h = deck.human,
-    g = deck.gesture;
-  const {
-    GESTURE_DEFS
-  } = D4R;
-  const camOff = !deck.camera.on;
-  const loading = h.state === 'loading';
-  return React.createElement("div", {
-    className: "panel-body"
-  }, camOff && React.createElement("p", {
-    className: "notice"
-  }, "The camera is off. Turn it on in OUTPUT to use tracking."), React.createElement(Section, {
-    title: "GESTURE FX",
-    right: React.createElement(Switch, {
-      on: g.on,
-      onChange: () => deck.toggleGesture(),
-      label: g.on ? 'ON' : 'OFF'
-    }),
-    hint: "Effects that follow your hand. Without AI tracking, the biggest moving area acts as the hand \u2014 no download needed."
-  }, React.createElement("div", {
-    className: "param param-opts"
-  }, React.createElement("span", {
-    className: "param-label"
-  }, "FOLLOW"), React.createElement(Seg, {
-    small: true,
-    value: g.source,
-    options: [['AUTO', 'AUTO'], ['HAND', 'HAND (AI)'], ['MOTION', 'MOTION']],
-    onChange: v => deck.setGestureSource(v)
-  })), React.createElement("div", {
-    className: "chip-grid"
-  }, GESTURE_DEFS.map(d => React.createElement("button", {
-    type: "button",
-    key: d.key,
-    className: cx('chip', g.fx.includes(d.key) && 'on'),
-    title: d.desc,
-    "aria-pressed": g.fx.includes(d.key),
-    onClick: () => deck.toggleGestureFx(d.key)
-  }, d.name))), React.createElement(LiveMeter, {
-    label: "PINCH",
-    read: d => d.gesture.present ? d.gesture.pinch : 0
-  }), React.createElement(LiveText, {
-    className: "hint",
-    read: d => !d.gesture.on ? 'Switch on to start.' : d.gesture.present ? `Tracking via ${d.gesture.via}. Pinch (or move more) to push harder; two hands drive THEREMIN.` : d.gesture.source === 'HAND' && d.human.state !== 'on' ? 'HAND needs AI TRACKING (below) switched on.' : 'Waiting for a hand or movement…'
-  })), React.createElement(Section, {
-    title: "AI TRACKING",
-    right: React.createElement(Switch, {
-      on: h.state === 'on' || loading,
-      disabled: camOff,
-      onChange: () => deck.toggleHuman(),
-      label: loading ? 'LOADING' : h.state === 'on' ? 'ON' : 'OFF'
-    }),
-    hint: "Face, emotion, hands and body. First use downloads about 15 MB of models (cached after that)."
-  }, h.state === 'error' && React.createElement("p", {
-    className: "hint warn"
-  }, h.error, " ", React.createElement(Btn, {
-    small: true,
-    onClick: () => deck.toggleHuman()
-  }, "RETRY")), React.createElement("div", {
-    className: "chip-grid"
-  }, [['face', 'FACE'], ['emotion', 'EMOTION'], ['hands', 'HANDS'], ['body', 'BODY']].map(([k, label]) => React.createElement("button", {
-    type: "button",
-    key: k,
-    className: cx('chip', h.modules[k] && 'on'),
-    "aria-pressed": h.modules[k],
-    onClick: () => deck.setHumanModule(k, !h.modules[k])
-  }, label))), h.state === 'on' && React.createElement(React.Fragment, null, React.createElement(LiveText, {
-    className: "readout",
-    read: d => `FACE ${d.human.faceDetected ? Math.round(d.human.faceScore * 100) + '%' : '—'} · ${d.human.emotion.toUpperCase()} · HANDS ${d.human.hands} · BODY ${d.human.bodyDetected ? 'YES' : '—'}`
-  }), React.createElement(HeadBars, null), React.createElement(LiveText, {
-    className: "hint",
-    read: d => d.human.gesture ? `Gesture: ${d.human.gesture}` : ''
-  })), React.createElement("div", {
-    className: "param param-opts"
-  }, React.createElement("span", {
-    className: "param-label"
-  }, "FACE DRIVE"), React.createElement(Switch, {
-    on: deck.faceDrive,
-    onChange: () => deck.toggleFaceDrive(),
-    title: "Head turn steers the generator camera; your expression tints its palette"
-  })), deck.faceDrive && deck.look.gen.mode === 'OFF' && React.createElement("p", {
-    className: "hint warn"
-  }, "FACE DRIVE steers the generator \u2014 pick one in the GEN tab."), React.createElement("div", {
-    className: "param param-opts"
-  }, React.createElement("span", {
-    className: "param-label"
-  }, "OVERLAY"), React.createElement(Switch, {
-    on: deck.showOverlay,
-    onChange: () => deck.toggleOverlay(),
-    title: "Draw tracking boxes and skeleton on screen"
-  }))), React.createElement(Section, {
-    title: "PERSON CUT-OUT",
-    right: React.createElement(Switch, {
-      on: deck.isolate,
-      disabled: camOff,
-      onChange: () => deck.toggleIsolate(),
-      label: deck.isolate && deck.mask.state === 'loading' ? 'LOADING' : deck.isolate ? 'ON' : 'OFF'
-    }),
-    hint: "Removes the background behind you (first use downloads about 6 MB). With a generator running you appear inside the scene."
-  }), React.createElement(Section, {
-    title: "MOTION BLOBS",
-    right: React.createElement(Switch, {
-      on: deck.blobTrack,
-      disabled: camOff,
-      onChange: () => deck.toggleBlobs(),
-      label: deck.blobTrack ? 'ON' : 'OFF'
-    }),
-    hint: "Boxes around anything that moves."
-  }, deck.blobTrack && React.createElement(React.Fragment, null, React.createElement(Param, {
-    spec: {
-      label: 'THRESHOLD',
-      min: 5,
-      max: 120,
-      step: 1
-    },
-    value: deck.blobs.threshold,
-    onChange: v => deck.setBlob({
-      threshold: v
-    })
-  }), React.createElement(Param, {
-    spec: {
-      label: 'MIN SIZE',
-      min: 5,
-      max: 200,
-      step: 1
-    },
-    value: deck.blobs.minArea,
-    onChange: v => deck.setBlob({
-      minArea: v
-    })
-  }), React.createElement(Param, {
-    spec: {
-      label: 'LINGER',
-      min: 5,
-      max: 180,
-      step: 1
-    },
-    value: deck.blobs.persist,
-    onChange: v => deck.setBlob({
-      persist: v
-    })
-  }), React.createElement(LiveText, {
-    className: "readout",
-    read: d => `${d.blobs.count} MOVING`
-  }))));
-}
 function MediaPanel() {
   const deck = useDeck();
   const layers = deck.media.layers;
   const [sel, setSel] = React.useState(null);
   const l = layers.find(x => x.id === sel) || layers[layers.length - 1];
   const up = patch => deck.updateLayer(l.id, patch);
+  const g = deck.gesture;
+  const {
+    GESTURE_DEFS
+  } = D4R;
+  const camOff = !deck.camera.on;
   return React.createElement("div", {
     className: "panel-body"
   }, React.createElement(Section, {
     title: "ADD LAYER",
-    hint: "Layers sit on top of the camera and go through every effect. Over a generator, bright layers show through (see CAMERA MIX in SCENE)."
+    hint: "Layers sit on top of the camera and go through every effect. Over a generator, bright layers show through (see CAMERA MIX in GEN)."
   }, React.createElement("div", {
     className: "btn-row"
   }, React.createElement(FilePick, {
     accept: "image/*",
     onFile: f => deck.addImage(f)
-  }, "+ IMAGE"), React.createElement(Btn, {
+  }, "+ Image"), React.createElement(Btn, {
     onClick: () => deck.addText()
-  }, "+ TEXT"), React.createElement(FilePick, {
+  }, "+ Text"), React.createElement(FilePick, {
     accept: "video/*",
     onFile: f => deck.addVideo(f)
-  }, "+ VIDEO"))), layers.length > 0 && React.createElement(Section, {
+  }, "+ Video"))), layers.length > 0 && React.createElement(Section, {
     title: `LAYERS (${layers.length})`
   }, React.createElement("ul", {
     className: "layer-list"
@@ -1053,7 +868,90 @@ function MediaPanel() {
         speed: 1
       } : {})
     })
-  }, "CENTRE & RESET"))));
+  }, "CENTRE & RESET"))), React.createElement(Section, {
+    title: "PERSON CUT-OUT",
+    right: React.createElement(Switch, {
+      on: deck.isolate,
+      disabled: camOff,
+      onChange: () => deck.toggleIsolate(),
+      label: deck.isolate && deck.mask.state === 'loading' ? 'Loading...' : deck.isolate ? 'On' : 'Off'
+    }),
+    hint: "Removes the background behind you (downloads ~6 MB on first use) so you appear inside a generator."
+  }), React.createElement(Section, {
+    title: "MOTION BLOBS",
+    right: React.createElement(Switch, {
+      on: deck.blobTrack,
+      disabled: camOff,
+      onChange: () => deck.toggleBlobs(),
+      label: deck.blobTrack ? 'On' : 'Off'
+    }),
+    hint: "Zero-download monochrome tracking boxes around movement."
+  }, deck.blobTrack && React.createElement(React.Fragment, null, React.createElement("div", {
+    className: "param param-opts"
+  }, React.createElement("span", {
+    className: "param-label"
+  }, "Boxes"), React.createElement(Switch, {
+    on: deck.showOverlay,
+    onChange: () => deck.toggleOverlay(),
+    label: deck.showOverlay ? 'Visible' : 'Hidden'
+  })), React.createElement(Param, {
+    spec: {
+      label: 'Threshold',
+      min: 5,
+      max: 120,
+      step: 1
+    },
+    value: deck.blobs.threshold,
+    onChange: v => deck.setBlob({
+      threshold: v
+    })
+  }), React.createElement(Param, {
+    spec: {
+      label: 'Min size',
+      min: 5,
+      max: 200,
+      step: 1
+    },
+    value: deck.blobs.minArea,
+    onChange: v => deck.setBlob({
+      minArea: v
+    })
+  }), React.createElement(Param, {
+    spec: {
+      label: 'Linger',
+      min: 5,
+      max: 180,
+      step: 1
+    },
+    value: deck.blobs.persist,
+    onChange: v => deck.setBlob({
+      persist: v
+    })
+  }), React.createElement(LiveText, {
+    className: "readout",
+    read: d => `${d.blobs.count} MOVING`
+  }))), React.createElement(Section, {
+    title: "MOTION GESTURE FX",
+    right: React.createElement(Switch, {
+      on: g.on,
+      disabled: camOff,
+      onChange: () => deck.toggleGesture(),
+      label: g.on ? 'On' : 'Off'
+    }),
+    hint: "Effects that follow the largest moving area in frame - zero AI download."
+  }, g.on && React.createElement(React.Fragment, null, React.createElement("div", {
+    className: "chip-grid"
+  }, GESTURE_DEFS.map(d => React.createElement("button", {
+    type: "button",
+    key: d.key,
+    className: cx('chip', g.fx.includes(d.key) && 'on'),
+    title: d.desc,
+    "aria-pressed": g.fx.includes(d.key),
+    onClick: () => deck.toggleGestureFx(d.key)
+  }, d.name))), React.createElement(LiveMeter, {
+    label: "FORCE",
+    read: d => d.gesture.present ? d.gesture.pinch : 0
+  }))));
 }
 function OutputPanel() {
   const deck = useDeck();
@@ -1168,13 +1066,12 @@ Object.assign(window, {
   GenPanel,
   FxPanel,
   AudioPanel,
-  AiPanel,
   MediaPanel,
   OutputPanel
 });
 
 // ── ui/app.jsx ──
-const TABS = [['gen', 'Gen', GenPanel], ['fx', 'FX', FxPanel], ['audio', 'Audio', AudioPanel], ['ai', 'Track', AiPanel], ['media', 'Media', MediaPanel], ['out', 'Out', OutputPanel]];
+const TABS = [['gen', 'Gen', GenPanel], ['fx', 'FX', FxPanel], ['audio', 'Audio', AudioPanel], ['media', 'Media', MediaPanel], ['out', 'Out', OutputPanel]];
 const SHORTCUTS = [['Space', 'Pause / resume live visual'], ['1 - 8', 'Fire scene (morph)'], ['Shift + 1 - 8', 'Save / overwrite scene with current look'], ['R', 'Random look'], ['A', 'Autopilot on / off'], ['G / Shift + G', 'Next / previous generator'], ['H', 'Hide / show all controls'], ['D', 'Hide / show the side panel'], ['F', 'Fullscreen'], ['S / P', 'Snapshot PNG'], ['V', 'Record video'], ['Alt + 1 / 2 / 3', 'Switch suite app (001 / 002 / 003)'], ['?', 'This help'], ['Esc', 'Close overlays / restore UI']];
 function Boot({
   onStart
@@ -1665,7 +1562,8 @@ function App() {
   const [dockOpen, setDockOpen] = React.useState(() => window.innerWidth >= 768);
   const [tab, setTab] = React.useState(() => {
     try {
-      return localStorage.getItem('d4r_tab') || 'fx';
+      const saved = localStorage.getItem('d4r_tab');
+      return TABS.some(t => t[0] === saved) ? saved : 'fx';
     } catch (e) {
       return 'fx';
     }

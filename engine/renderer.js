@@ -97,7 +97,7 @@ class Renderer {
     constructor(canvas) {
         this.canvas = canvas;
         this.stats = { programs: 0, compiles: 0, lastCompileMs: 0, passes: 0, failed: [] };
-        this.view = { format: 'SCREEN', renderScale: 1, genScale: 0.5 };
+        this.view = { format: 'SCREEN', renderScale: 1, genScale: 0.65 };
         this._snapshotCbs = [];
         this._lost = false;
         canvas.addEventListener('webglcontextlost', (e) => { e.preventDefault(); this._lost = true; });

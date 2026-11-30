@@ -18,7 +18,6 @@ function GenPanel() {
                         <div className="gen-grid">
                             {GEN_DEFS.filter(d => d.group === grp).map(d => (
                                 <button type="button" key={d.key} className={cx('gen-tile', g.mode === d.key && 'on')}
-                                    style={{ '--fog': `rgb(${d.fog.map(v => Math.round(Math.min(1, v * 6) * 255)).join(',')})` }}
                                     aria-pressed={g.mode === d.key}
                                     onClick={() => deck.setGenMode(d.key)}>{d.key}</button>
                             ))}
@@ -197,114 +196,23 @@ function AudioPanel() {
     );
 }
 
-// ── AI ─────────────────────────────────────────────────────────────────────
-function HeadBars() {
-    const refs = { yaw: React.useRef(null), pitch: React.useRef(null), roll: React.useRef(null) };
-    const txt = { yaw: React.useRef(null), pitch: React.useRef(null), roll: React.useRef(null) };
-    const lastT = React.useRef(0);
-    useFrame((d) => {
-        const now = performance.now();
-        if (now - lastT.current < 150) return; // by time, like the other live text
-        lastT.current = now;
-        for (const k of ['yaw', 'pitch', 'roll']) {
-            const v = d.human[k] || 0;
-            if (refs[k].current) { refs[k].current.style.left = `${50 + Math.min(0, v) * 50}%`; refs[k].current.style.width = `${Math.abs(v) * 50}%`; }
-            if (txt[k].current) txt[k].current.textContent = `${Math.round(d.human[k + 'Deg'] || 0)}°`;
-        }
-    });
-    return ['yaw', 'pitch', 'roll'].map(k => (
-        <div className="meter" key={k}>
-            <span className="meter-label">{k.toUpperCase()}</span>
-            <div className="meter-track centered"><div ref={refs[k]} className="meter-fill abs" /></div>
-            <span ref={txt[k]} className="meter-value">0°</span>
-        </div>
-    ));
-}
-
-function AiPanel() {
-    const deck = useDeck();
-    const h = deck.human, g = deck.gesture;
-    const { GESTURE_DEFS } = D4R;
-    const camOff = !deck.camera.on;
-    const loading = h.state === 'loading';
-    return (
-        <div className="panel-body">
-            {camOff && <p className="notice">The camera is off. Turn it on in OUTPUT to use tracking.</p>}
-            <Section title="GESTURE FX" right={<Switch on={g.on} onChange={() => deck.toggleGesture()} label={g.on ? 'ON' : 'OFF'} />}
-                hint="Effects that follow your hand. Without AI tracking, the biggest moving area acts as the hand — no download needed.">
-                <div className="param param-opts">
-                    <span className="param-label">FOLLOW</span>
-                    <Seg small value={g.source} options={[['AUTO', 'AUTO'], ['HAND', 'HAND (AI)'], ['MOTION', 'MOTION']]} onChange={(v) => deck.setGestureSource(v)} />
-                </div>
-                <div className="chip-grid">
-                    {GESTURE_DEFS.map(d => (
-                        <button type="button" key={d.key} className={cx('chip', g.fx.includes(d.key) && 'on')} title={d.desc}
-                            aria-pressed={g.fx.includes(d.key)} onClick={() => deck.toggleGestureFx(d.key)}>{d.name}</button>
-                    ))}
-                </div>
-                <LiveMeter label="PINCH" read={(d) => d.gesture.present ? d.gesture.pinch : 0} />
-                <LiveText className="hint" read={(d) => !d.gesture.on ? 'Switch on to start.' : d.gesture.present ? `Tracking via ${d.gesture.via}. Pinch (or move more) to push harder; two hands drive THEREMIN.` : (d.gesture.source === 'HAND' && d.human.state !== 'on') ? 'HAND needs AI TRACKING (below) switched on.' : 'Waiting for a hand or movement…'} />
-            </Section>
-
-            <Section title="AI TRACKING" right={<Switch on={h.state === 'on' || loading} disabled={camOff} onChange={() => deck.toggleHuman()} label={loading ? 'LOADING' : h.state === 'on' ? 'ON' : 'OFF'} />}
-                hint="Face, emotion, hands and body. First use downloads about 15 MB of models (cached after that).">
-                {h.state === 'error' && <p className="hint warn">{h.error} <Btn small onClick={() => deck.toggleHuman()}>RETRY</Btn></p>}
-                <div className="chip-grid">
-                    {[['face', 'FACE'], ['emotion', 'EMOTION'], ['hands', 'HANDS'], ['body', 'BODY']].map(([k, label]) => (
-                        <button type="button" key={k} className={cx('chip', h.modules[k] && 'on')} aria-pressed={h.modules[k]} onClick={() => deck.setHumanModule(k, !h.modules[k])}>{label}</button>
-                    ))}
-                </div>
-                {h.state === 'on' && (
-                    <React.Fragment>
-                        <LiveText className="readout" read={(d) => `FACE ${d.human.faceDetected ? Math.round(d.human.faceScore * 100) + '%' : '—'} · ${d.human.emotion.toUpperCase()} · HANDS ${d.human.hands} · BODY ${d.human.bodyDetected ? 'YES' : '—'}`} />
-                        <HeadBars />
-                        <LiveText className="hint" read={(d) => d.human.gesture ? `Gesture: ${d.human.gesture}` : ''} />
-                    </React.Fragment>
-                )}
-                <div className="param param-opts">
-                    <span className="param-label">FACE DRIVE</span>
-                    <Switch on={deck.faceDrive} onChange={() => deck.toggleFaceDrive()} title="Head turn steers the generator camera; your expression tints its palette" />
-                </div>
-                {deck.faceDrive && deck.look.gen.mode === 'OFF' && <p className="hint warn">FACE DRIVE steers the generator — pick one in the GEN tab.</p>}
-                <div className="param param-opts">
-                    <span className="param-label">OVERLAY</span>
-                    <Switch on={deck.showOverlay} onChange={() => deck.toggleOverlay()} title="Draw tracking boxes and skeleton on screen" />
-                </div>
-            </Section>
-
-            <Section title="PERSON CUT-OUT" right={<Switch on={deck.isolate} disabled={camOff} onChange={() => deck.toggleIsolate()} label={deck.isolate && deck.mask.state === 'loading' ? 'LOADING' : deck.isolate ? 'ON' : 'OFF'} />}
-                hint="Removes the background behind you (first use downloads about 6 MB). With a generator running you appear inside the scene.">
-            </Section>
-
-            <Section title="MOTION BLOBS" right={<Switch on={deck.blobTrack} disabled={camOff} onChange={() => deck.toggleBlobs()} label={deck.blobTrack ? 'ON' : 'OFF'} />}
-                hint="Boxes around anything that moves.">
-                {deck.blobTrack && (
-                    <React.Fragment>
-                        <Param spec={{ label: 'THRESHOLD', min: 5, max: 120, step: 1 }} value={deck.blobs.threshold} onChange={(v) => deck.setBlob({ threshold: v })} />
-                        <Param spec={{ label: 'MIN SIZE', min: 5, max: 200, step: 1 }} value={deck.blobs.minArea} onChange={(v) => deck.setBlob({ minArea: v })} />
-                        <Param spec={{ label: 'LINGER', min: 5, max: 180, step: 1 }} value={deck.blobs.persist} onChange={(v) => deck.setBlob({ persist: v })} />
-                        <LiveText className="readout" read={(d) => `${d.blobs.count} MOVING`} />
-                    </React.Fragment>
-                )}
-            </Section>
-        </div>
-    );
-}
-
-// ── MEDIA ──────────────────────────────────────────────────────────────────
+// ── MEDIA (layers + lightweight camera cut-out & motion) ───────────────────
 function MediaPanel() {
     const deck = useDeck();
     const layers = deck.media.layers;
     const [sel, setSel] = React.useState(null);
     const l = layers.find(x => x.id === sel) || layers[layers.length - 1];
     const up = (patch) => deck.updateLayer(l.id, patch);
+    const g = deck.gesture;
+    const { GESTURE_DEFS } = D4R;
+    const camOff = !deck.camera.on;
     return (
         <div className="panel-body">
-            <Section title="ADD LAYER" hint="Layers sit on top of the camera and go through every effect. Over a generator, bright layers show through (see CAMERA MIX in SCENE).">
+            <Section title="ADD LAYER" hint="Layers sit on top of the camera and go through every effect. Over a generator, bright layers show through (see CAMERA MIX in GEN).">
                 <div className="btn-row">
-                    <FilePick accept="image/*" onFile={(f) => deck.addImage(f)}>+ IMAGE</FilePick>
-                    <Btn onClick={() => deck.addText()}>+ TEXT</Btn>
-                    <FilePick accept="video/*" onFile={(f) => deck.addVideo(f)}>+ VIDEO</FilePick>
+                    <FilePick accept="image/*" onFile={(f) => deck.addImage(f)}>+ Image</FilePick>
+                    <Btn onClick={() => deck.addText()}>+ Text</Btn>
+                    <FilePick accept="video/*" onFile={(f) => deck.addVideo(f)}>+ Video</FilePick>
                 </div>
             </Section>
             {layers.length > 0 && (
@@ -350,6 +258,38 @@ function MediaPanel() {
                     <div className="row-end"><Btn small kind="ghost" onClick={() => up({ x: 0.5, y: 0.5, scale: l.type === 'text' ? 0.12 : Math.min(0.5, 0.8 * deck.renderer.disp.w / deck.renderer.disp.h / (l.aspect || 1)), rotation: 0, opacity: 1, ...(l.type === 'video' ? { speed: 1 } : {}) })}>CENTRE & RESET</Btn></div>
                 </Section>
             )}
+            <Section title="PERSON CUT-OUT" right={<Switch on={deck.isolate} disabled={camOff} onChange={() => deck.toggleIsolate()} label={deck.isolate && deck.mask.state === 'loading' ? 'Loading...' : deck.isolate ? 'On' : 'Off'} />}
+                hint="Removes the background behind you (downloads ~6 MB on first use) so you appear inside a generator.">
+            </Section>
+            <Section title="MOTION BLOBS" right={<Switch on={deck.blobTrack} disabled={camOff} onChange={() => deck.toggleBlobs()} label={deck.blobTrack ? 'On' : 'Off'} />}
+                hint="Zero-download monochrome tracking boxes around movement.">
+                {deck.blobTrack && (
+                    <React.Fragment>
+                        <div className="param param-opts">
+                            <span className="param-label">Boxes</span>
+                            <Switch on={deck.showOverlay} onChange={() => deck.toggleOverlay()} label={deck.showOverlay ? 'Visible' : 'Hidden'} />
+                        </div>
+                        <Param spec={{ label: 'Threshold', min: 5, max: 120, step: 1 }} value={deck.blobs.threshold} onChange={(v) => deck.setBlob({ threshold: v })} />
+                        <Param spec={{ label: 'Min size', min: 5, max: 200, step: 1 }} value={deck.blobs.minArea} onChange={(v) => deck.setBlob({ minArea: v })} />
+                        <Param spec={{ label: 'Linger', min: 5, max: 180, step: 1 }} value={deck.blobs.persist} onChange={(v) => deck.setBlob({ persist: v })} />
+                        <LiveText className="readout" read={(d) => `${d.blobs.count} MOVING`} />
+                    </React.Fragment>
+                )}
+            </Section>
+            <Section title="MOTION GESTURE FX" right={<Switch on={g.on} disabled={camOff} onChange={() => deck.toggleGesture()} label={g.on ? 'On' : 'Off'} />}
+                hint="Effects that follow the largest moving area in frame - zero AI download.">
+                {g.on && (
+                    <React.Fragment>
+                        <div className="chip-grid">
+                            {GESTURE_DEFS.map(d => (
+                                <button type="button" key={d.key} className={cx('chip', g.fx.includes(d.key) && 'on')} title={d.desc}
+                                    aria-pressed={g.fx.includes(d.key)} onClick={() => deck.toggleGestureFx(d.key)}>{d.name}</button>
+                            ))}
+                        </div>
+                        <LiveMeter label="FORCE" read={(d) => d.gesture.present ? d.gesture.pinch : 0} />
+                    </React.Fragment>
+                )}
+            </Section>
         </div>
     );
 }
@@ -402,4 +342,4 @@ function OutputPanel() {
     );
 }
 
-Object.assign(window, { GenPanel, FxPanel, AudioPanel, AiPanel, MediaPanel, OutputPanel });
+Object.assign(window, { GenPanel, FxPanel, AudioPanel, MediaPanel, OutputPanel });

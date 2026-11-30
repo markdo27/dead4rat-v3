@@ -6,7 +6,6 @@ const TABS = [
     ['gen', 'Gen', GenPanel],
     ['fx', 'FX', FxPanel],
     ['audio', 'Audio', AudioPanel],
-    ['ai', 'Track', AiPanel],
     ['media', 'Media', MediaPanel],
     ['out', 'Out', OutputPanel],
 ];
@@ -306,7 +305,12 @@ function App() {
     const [started, setStarted] = React.useState(false);
     const [hidden, setHidden] = React.useState(false);
     const [dockOpen, setDockOpen] = React.useState(() => window.innerWidth >= 768);
-    const [tab, setTab] = React.useState(() => { try { return localStorage.getItem('d4r_tab') || 'fx'; } catch (e) { return 'fx'; } });
+    const [tab, setTab] = React.useState(() => {
+        try {
+            const saved = localStorage.getItem('d4r_tab');
+            return TABS.some(t => t[0] === saved) ? saved : 'fx';
+        } catch (e) { return 'fx'; }
+    });
     const [help, setHelp] = React.useState(false);
     const [sander, setSander] = React.useState(false);
 
