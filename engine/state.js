@@ -33,7 +33,7 @@ function defaultLook() {
     for (const d of FX_DEFS) {
         fx[d.key] = { on: false, band: null, params: Object.fromEntries(d.params.map(p => [p.k, p.def])), lfo: {} };
     }
-    fx.crt.on = true; // the signature scan-line look, as before
+    fx.crt.on = false; // start with a clean camera feed; user can enable CRT in FX
     return {
         fx,
         gen: { mode: 'OFF', band: 'MID', camKey: 0.55, params: Object.fromEntries(GEN_PARAMS.map(p => [p.k, p.def])), lfo: {} },
