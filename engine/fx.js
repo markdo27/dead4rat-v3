@@ -134,6 +134,30 @@ const FX_DEFS = [
             uv = mix(uv, m, u_vhs_wet);
         }`,
     },
+    {
+        key: 'lostlock', name: 'LOST LOCK', cat: 'DISTORT', stage: 'uv',
+        desc: 'A signal losing sync: the picture rolls, drifts sideways and tears in rows',
+        params: [
+            { k: 'roll', label: 'ROLL', min: 0, max: 2, step: 0.01, def: 0.3 },
+            { k: 'drift', label: 'DRIFT', min: 0, max: 1, step: 0.01, def: 0.35 },
+            { k: 'tear', label: 'TEAR', min: 0, max: 1, step: 0.01, def: 0.4 },
+        ],
+        audio: { p: 'tear', op: 'add', k: 0.6 },
+        glsl: `{
+            vec2 m = uv;
+            float tick = floor(u_time * 12.0);
+            // Vertical hold lost: the frame slides up and wraps around.
+            m.y = fract(m.y + u_time * u_lostlock_roll * 0.25);
+            // Horizontal sync drifts: a slow skew that grows toward the bottom.
+            m.x += sin(uv.y * 6.0 + u_time * 1.3) * u_lostlock_drift * 0.05 * uv.y;
+            // Rows that lose lock snap sideways for a few frames.
+            float row = floor(uv.y * u_disp.y / 6.0);
+            float hit = step(1.0 - u_lostlock_tear * 0.4, rand(vec2(row * 0.37, tick)));
+            m.x += hit * (rand(vec2(row, tick + 3.0)) - 0.5) * u_lostlock_tear * 0.3;
+            m.x = fract(m.x);
+            uv = mix(uv, m, u_lostlock_wet);
+        }`,
+    },
 
     // ── TIME (reads the previous frame) ───────────────────────────────────
     {
@@ -290,6 +314,28 @@ const FX_DEFS = [
             FX_MIX(bitcrush)
         }`,
     },
+    {
+        key: 'bands', name: 'BANDS', cat: 'COLOR', stage: 'color',
+        desc: 'Mono colouriser: brightness mapped to cycling grey bands or stripes',
+        params: [
+            { k: 'count', label: 'BANDS', min: 2, max: 16, step: 1, def: 5 },
+            { k: 'shift', label: 'SHIFT', min: 0, max: 1, step: 0.01, def: 0 },
+            { k: 'speed', label: 'CYCLE', min: 0, max: 2, step: 0.01, def: 0.2 },
+            { k: 'soft', label: 'SOFT', min: 0, max: 1, step: 0.01, def: 0 },
+            { k: 'style', label: 'STYLE', min: 0, max: 1, step: 1, def: 0, opts: ['RAMP', 'STRIPE'] },
+            blendParam,
+        ],
+        audio: { p: 'shift', op: 'add', k: 0.5 },
+        glsl: `{
+            float n = max(2.0, floor(u_bands_count));
+            float ph = fract(clamp(luma(c), 0.0, 1.0) * 0.999 + u_bands_shift + u_time * u_bands_speed * 0.1);
+            float idx = floor(ph * n);
+            float q = u_bands_style < 0.5 ? idx / (n - 1.0) : mod(idx, 2.0);
+            float smoothV = u_bands_style < 0.5 ? ph : 0.5 + 0.5 * cos(ph * n * 3.14159265);
+            vec3 e = vec3(mix(q, smoothV, u_bands_soft));
+            FX_MIX(bands)
+        }`,
+    },
 
     // ── TEXTURE ───────────────────────────────────────────────────────────
     {
@@ -362,6 +408,50 @@ const FX_DEFS = [
             float ed = smoothstep(th * 0.5, th * (1.0 + u_edges_glow * 2.0), length(vec2(gx, gy)));
             vec3 e = u_edges_mode < 0.5 ? vec3(ed) : (u_edges_mode < 1.5 ? c * ed : vec3(1.0 - ed));
             FX_MIX(edges)
+        }`,
+    },
+    {
+        key: 'relief', name: 'RELIEF', cat: 'TEXTURE', stage: 'color', taps: true,
+        desc: 'Embossed mono relief lit from one side',
+        params: [
+            { k: 'depth', label: 'DEPTH', min: 0, max: 3, step: 0.01, def: 1 },
+            { k: 'angle', label: 'LIGHT', min: 0, max: 360, step: 1, def: 135 },
+            { k: 'size', label: 'SIZE', min: 0.5, max: 8, step: 0.1, def: 1.5 },
+            { k: 'keep', label: 'IMAGE', min: 0, max: 1, step: 0.01, def: 0.3 },
+            blendParam,
+        ],
+        audio: { p: 'depth', op: 'mul', k: 2 },
+        glsl: `{
+            float a = u_relief_angle * 0.0174533;
+            vec2 d = vec2(cos(a), sin(a)) * max(0.5, u_relief_size) / u_disp;
+            float g = luma(img(uv + d)) - luma(img(uv - d));
+            float base = mix(0.5, luma(c), u_relief_keep);
+            vec3 e = vec3(clamp(base + g * u_relief_depth * 2.0, 0.0, 1.0));
+            FX_MIX(relief)
+        }`,
+    },
+    {
+        key: 'scanlines', name: 'SCAN LINES', cat: 'TEXTURE', stage: 'color', taps: true,
+        desc: 'Image redrawn as scan lines that bend sideways with brightness',
+        params: [
+            { k: 'amount', label: 'BEND', min: 0, max: 1, step: 0.01, def: 0.35 },
+            { k: 'size', label: 'LINE PX', min: 2, max: 24, step: 1, def: 4 },
+            { k: 'gap', label: 'GAP', min: 0, max: 1, step: 0.01, def: 0.6 },
+            { k: 'wobble', label: 'WOBBLE', min: 0, max: 1, step: 0.01, def: 0.2 },
+            blendParam,
+        ],
+        audio: { p: 'amount', op: 'mul', k: 3 },
+        glsl: `{
+            float h = max(1.0, floor(u_scanlines_size));
+            float lineIdx = floor(uv.y * u_disp.y / h);
+            float ly = (lineIdx + 0.5) * h / u_disp.y;
+            float l = luma(img(vec2(uv.x, ly)));
+            float off = (l - 0.5) * u_scanlines_amount * 0.08
+                      + sin(lineIdx * 0.9 + u_time * 4.0) * u_scanlines_wobble * 0.006;
+            vec3 s = img(vec2(clamp(uv.x + off, 0.0, 1.0), ly));
+            float edge = abs(fract(uv.y * u_disp.y / h) - 0.5) * 2.0;
+            vec3 e = s * (1.0 - smoothstep(0.4, 1.0, edge) * u_scanlines_gap);
+            FX_MIX(scanlines)
         }`,
     },
     {

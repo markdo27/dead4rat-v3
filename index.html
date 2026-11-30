@@ -16,6 +16,7 @@
     <noscript><link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet"></noscript>
     <link rel="stylesheet" href="ui-kit/d4r-tokens.css?v=799b1bca">
     <link rel="stylesheet" href="ui-kit/d4r-shell.css?v=fd1d2f5b">
+    <link rel="stylesheet" href="ui-kit/fault/d4r-fault.css?v=8c8f5ab1">
     <link rel="stylesheet" href="style.css?v=394dd97a">
 
     <script src="https://unpkg.com/react@18.3.1/umd/react.production.min.js" crossorigin></script>
@@ -28,7 +29,7 @@
 
     <!-- Engine: plain scripts, no build step. The AI libraries are NOT loaded
          here — engine/ai.js fetches them the first time tracking is switched on. -->
-    <script src="engine/fx.js?v=9670a184"></script>
+    <script src="engine/fx.js?v=c697f679"></script>
     <script src="engine/gen.js?v=880199ac"></script>
     <script src="engine/state.js?v=4313a646"></script>
     <script src="engine/renderer.js?v=c446469e"></script>
@@ -39,6 +40,9 @@
     <script src="engine/ai.js?v=8823a92b"></script>
     <script src="engine/scenes.js?v=86052f0c"></script>
     <script src="engine/deck.js?v=f7f46d11"></script>
+    <!-- FAULT layer (MIT, JAS.BLACK): engine plus the shared DEAD4RAT wrapper, off until turned on. -->
+    <script src="ui-kit/fault/fault-engine.js?v=6e1d629c"></script>
+    <script src="ui-kit/fault/d4r-fault.js?v=ce658deb"></script>
 
     <!-- UI: ui.bundle.js is ui/*.jsx precompiled by `npm run build`.
          Add ?dev to the URL (or delete the bundle) to compile ui/*.jsx in the
@@ -58,7 +62,7 @@
         }
         if (/[?&]dev\b/.test(location.search)) return dev();
         var s = document.createElement('script');
-        s.src = 'ui.bundle.js?v=78834276';
+        s.src = 'ui.bundle.js?v=8a862009';
         s.onerror = dev;
         document.body.appendChild(s);
     })();

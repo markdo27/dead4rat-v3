@@ -333,6 +333,15 @@ function App() {
     }, [started, hidden, dockOpen]);
     React.useEffect(() => { deck.setPaused(sander); }, [sander]);
 
+    // Shared FAULT layer (ui-kit/fault): a FAULT button in the top bar, off until the user turns it on.
+    // capture() runs right after each deck frame because the stage canvas does not keep its buffer.
+    React.useEffect(() => {
+        if (!started || !window.D4RFault) return undefined;
+        const fault = window.D4RFault.mount({ source: '#stage', actions: '.d4r-actions', before: '.is-rec-btn' });
+        const off = deck.onFrame(() => fault.capture());
+        return () => { off(); fault.destroy(); };
+    }, [started]);
+
     // Hidden mode: fade the cursor out when idle.
     React.useEffect(() => {
         if (!hidden) { document.body.classList.remove('idle'); return; }

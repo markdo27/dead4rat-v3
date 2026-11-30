@@ -9,14 +9,17 @@ const TARGETS = [
   path.resolve(ROOT, '../dollyzoom/src/vendor'),
 ];
 const FILES = ['d4r-tokens.css', 'd4r-shell.css', 'd4r-suite.json'];
+// FAULT layer (MIT, JAS.BLACK): copied into a fault/ folder next to the kit files. The licence goes over unchanged.
+const FAULT_FILES = ['fault/fault-engine.js', 'fault/d4r-fault.js', 'fault/d4r-fault.css', 'fault/d4r-fault.d.ts', 'fault/LICENSE-FAULT.txt'];
 const CHECK_ONLY = process.argv.includes('--check');
 
 let drifted = false;
-for (const file of FILES) {
+for (const file of [...FILES, ...FAULT_FILES]) {
   const raw = await fs.readFile(path.join(SRC, file), 'utf8');
   const sha = createHash('sha1').update(raw).digest('hex').slice(0, 8);
-  const content = file.endsWith('.css')
-    ? `/* GENERATED from dead4rat-v3/ui-kit/${file} (${sha}) - DO NOT EDIT BY HAND */\n${raw}`
+  const note = `GENERATED from dead4rat-v3/ui-kit/${file} (${sha}) - DO NOT EDIT BY HAND`;
+  const content = file.endsWith('.css') ? `/* ${note} */\n${raw}`
+    : /\.(js|ts)$/.test(file) ? `// ${note}\n${raw}`
     : raw;
 
   for (const dir of TARGETS) {
@@ -28,7 +31,7 @@ for (const file of FILES) {
         drifted = true;
       }
     } else {
-      await fs.mkdir(dir, { recursive: true });
+      await fs.mkdir(path.dirname(dest), { recursive: true });
       await fs.writeFile(dest, content, 'utf8');
     }
   }

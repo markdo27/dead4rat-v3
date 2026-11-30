@@ -1596,6 +1596,19 @@ function App() {
     deck.setPaused(sander);
   }, [sander]);
   React.useEffect(() => {
+    if (!started || !window.D4RFault) return undefined;
+    const fault = window.D4RFault.mount({
+      source: '#stage',
+      actions: '.d4r-actions',
+      before: '.is-rec-btn'
+    });
+    const off = deck.onFrame(() => fault.capture());
+    return () => {
+      off();
+      fault.destroy();
+    };
+  }, [started]);
+  React.useEffect(() => {
     if (!hidden) {
       document.body.classList.remove('idle');
       return;
