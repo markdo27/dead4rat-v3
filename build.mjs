@@ -40,7 +40,7 @@ console.log(`index.html: ${stamped.size} files stamped`);
 // `--site`: also copy exactly what the app serves into _site/ (used by the
 // GitHub Pages workflow and by Vercel), leaving out tooling and prototypes.
 if (process.argv.includes('--site')) {
-    const SITE = ['index.html', 'style.css', 'sander.html', 'ui.bundle.js', '.nojekyll', 'engine', 'ui'];
+    const SITE = ['index.html', 'style.css', 'sander.html', 'ui.bundle.js', '.nojekyll', 'engine', 'ui', 'ui-kit'];
     await fs.rm('_site', { recursive: true, force: true });
     await fs.mkdir('_site');
     for (const f of SITE) await fs.cp(f, `_site/${f}`, { recursive: true });

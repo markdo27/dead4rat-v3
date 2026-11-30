@@ -141,7 +141,7 @@ function Spectrum() {
             const fMid = (prevEnd + end) / 2 * hzPerBin;
             prevEnd = end;
             v /= 255;
-            ctx.fillStyle = fMid < 250 ? '#FF5500' : fMid < 4000 ? '#FF9900' : '#FFDD00';
+            ctx.fillStyle = fMid < 250 ? '#FFFFFF' : fMid < 4000 ? '#B8B8B8' : '#7A7A7A';
             ctx.fillRect(i * bw, H - v * H, Math.max(1, bw - 1), v * H);
         }
     }, 2);
@@ -179,7 +179,7 @@ function AudioPanel() {
                 {['BASS', 'MID', 'HIGH'].map(b => (
                     <div className="band-line" key={b}>
                         <BeatDot band={b} />
-                        <LiveMeter label={b} color={BAND_COLORS[b]} read={(d) => d.audio.level[b]} />
+                        <LiveMeter label={b} band={b} read={(d) => d.audio.level[b]} />
                     </div>
                 ))}
                 <p className="hint">Dots flash on detected beats (onsets) in each band.</p>

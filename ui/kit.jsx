@@ -130,7 +130,7 @@ function Section({ title, right, children, hint }) {
     );
 }
 
-const BAND_COLORS = { BASS: '#FF5500', MID: '#FF9900', HIGH: '#FFDD00' };
+const BAND_COLORS = { BASS: '#FFFFFF', MID: '#C8C8C8', HIGH: '#9A9A9A' };
 
 // B / M / H audio-band picker. Clicking the active band switches it off.
 function BandPicker({ value, onChange, label = 'AUDIO' }) {
@@ -138,7 +138,7 @@ function BandPicker({ value, onChange, label = 'AUDIO' }) {
         <div className="bands" title="Make this react to an audio band (click again to switch off)">
             {label && <span className="bands-label">{label}</span>}
             {['BASS', 'MID', 'HIGH'].map((b) => (
-                <button type="button" key={b} className={cx('band', value === b && 'on')} style={{ '--band': BAND_COLORS[b] }}
+                <button type="button" key={b} className={cx('band', `band-${b.toLowerCase()}`, value === b && 'on')} style={{ '--band': BAND_COLORS[b] }}
                     aria-pressed={value === b} aria-label={`${b} band`} onClick={() => onChange(b)}>
                     {b[0]}
                 </button>
@@ -147,8 +147,8 @@ function BandPicker({ value, onChange, label = 'AUDIO' }) {
     );
 }
 
-// Horizontal live meter; read(deck) → 0..1
-function LiveMeter({ read, color = 'var(--accent)', label, every = 1 }) {
+// Horizontal live meter; read(deck) -> 0..1
+function LiveMeter({ read, color = 'var(--accent)', label, band, every = 1 }) {
     const bar = React.useRef(null);
     const txt = React.useRef(null);
     const last = React.useRef(-1);
@@ -162,7 +162,7 @@ function LiveMeter({ read, color = 'var(--accent)', label, every = 1 }) {
     return (
         <div className="meter">
             {label && <span className="meter-label">{label}</span>}
-            <div className="meter-track"><div ref={bar} className="meter-fill" style={{ background: color }} /></div>
+            <div className={cx('meter-track', band && `meter-${band.toLowerCase()}`)}><div ref={bar} className="meter-fill" style={band ? undefined : { background: color }} /></div>
             <span ref={txt} className="meter-value">0</span>
         </div>
     );

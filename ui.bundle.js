@@ -192,9 +192,9 @@ function Section({
   }, hint), children);
 }
 const BAND_COLORS = {
-  BASS: '#FF5500',
-  MID: '#FF9900',
-  HIGH: '#FFDD00'
+  BASS: '#FFFFFF',
+  MID: '#C8C8C8',
+  HIGH: '#9A9A9A'
 };
 function BandPicker({
   value,
@@ -209,7 +209,7 @@ function BandPicker({
   }, label), ['BASS', 'MID', 'HIGH'].map(b => React.createElement("button", {
     type: "button",
     key: b,
-    className: cx('band', value === b && 'on'),
+    className: cx('band', `band-${b.toLowerCase()}`, value === b && 'on'),
     style: {
       '--band': BAND_COLORS[b]
     },
@@ -222,6 +222,7 @@ function LiveMeter({
   read,
   color = 'var(--accent)',
   label,
+  band,
   every = 1
 }) {
   const bar = React.useRef(null);
@@ -239,11 +240,11 @@ function LiveMeter({
   }, label && React.createElement("span", {
     className: "meter-label"
   }, label), React.createElement("div", {
-    className: "meter-track"
+    className: cx('meter-track', band && `meter-${band.toLowerCase()}`)
   }, React.createElement("div", {
     ref: bar,
     className: "meter-fill",
-    style: {
+    style: band ? undefined : {
       background: color
     }
   })), React.createElement("span", {
@@ -555,7 +556,7 @@ function Spectrum() {
       const fMid = (prevEnd + end) / 2 * hzPerBin;
       prevEnd = end;
       v /= 255;
-      ctx.fillStyle = fMid < 250 ? '#FF5500' : fMid < 4000 ? '#FF9900' : '#FFDD00';
+      ctx.fillStyle = fMid < 250 ? '#FFFFFF' : fMid < 4000 ? '#B8B8B8' : '#7A7A7A';
       ctx.fillRect(i * bw, H - v * H, Math.max(1, bw - 1), v * H);
     }
   }, 2);
@@ -623,7 +624,7 @@ function AudioPanel() {
     band: b
   }), React.createElement(LiveMeter, {
     label: b,
-    color: BAND_COLORS[b],
+    band: b,
     read: d => d.audio.level[b]
   }))), React.createElement("p", {
     className: "hint"
@@ -1173,8 +1174,8 @@ Object.assign(window, {
 });
 
 // ── ui/app.jsx ──
-const TABS = [['gen', 'GEN', GenPanel], ['fx', 'FX', FxPanel], ['audio', 'AUDIO', AudioPanel], ['ai', 'TRACK', AiPanel], ['media', 'MEDIA', MediaPanel], ['out', 'OUTPUT', OutputPanel]];
-const SHORTCUTS = [['1 – 8', 'Fire scene (morph)'], ['Shift + 1 – 8', 'Save / overwrite a scene with the current look'], ['R', 'Random look'], ['A', 'Autopilot on / off'], ['G / Shift + G', 'Next / previous generator'], ['H', 'Hide / show all controls'], ['D', 'Hide / show the side panel'], ['F', 'Fullscreen'], ['P', 'Snapshot (PNG)'], ['V', 'Record video'], ['?', 'This help'], ['Esc', 'Close overlays']];
+const TABS = [['gen', 'Gen', GenPanel], ['fx', 'FX', FxPanel], ['audio', 'Audio', AudioPanel], ['ai', 'Track', AiPanel], ['media', 'Media', MediaPanel], ['out', 'Out', OutputPanel]];
+const SHORTCUTS = [['Space', 'Pause / resume live visual'], ['1 - 8', 'Fire scene (morph)'], ['Shift + 1 - 8', 'Save / overwrite scene with current look'], ['R', 'Random look'], ['A', 'Autopilot on / off'], ['G / Shift + G', 'Next / previous generator'], ['H', 'Hide / show all controls'], ['D', 'Hide / show the side panel'], ['F', 'Fullscreen'], ['S / P', 'Snapshot PNG'], ['V', 'Record video'], ['Alt + 1 / 2 / 3', 'Switch suite app (001 / 002 / 003)'], ['?', 'This help'], ['Esc', 'Close overlays / restore UI']];
 function Boot({
   onStart
 }) {
@@ -1188,69 +1189,87 @@ function Boot({
     await onStart(opts);
   };
   return React.createElement("div", {
-    className: "boot"
+    className: "d4r-gate"
   }, React.createElement("div", {
-    className: "boot-card",
+    className: "d4r-gate-card",
     role: "dialog",
     "aria-labelledby": "boot-title"
-  }, React.createElement("h1", {
+  }, React.createElement("div", {
+    className: "d4r-gate-meta"
+  }, React.createElement("span", null, "[ DEAD4RAT.SPACE ]"), React.createElement("span", null, "[ SYS READY ]")), React.createElement("div", {
+    className: "d4r-gate-hero"
+  }, React.createElement("div", {
+    className: "d4r-gate-head"
+  }, React.createElement("div", {
+    className: "d4r-gate-num"
+  }, "001"), React.createElement("h1", {
     id: "boot-title",
-    className: "brand"
-  }, "DEAD4RAT", React.createElement("span", {
-    className: "brand-sub"
-  }, "TERMINAL DECAY \xB7 LIVE VISUAL SYNTH")), deck.sharedLook && React.createElement("p", {
+    className: "d4r-gate-name"
+  }, "Terminal Decay")), React.createElement("p", {
+    className: "d4r-gate-lead"
+  }, React.createElement("span", {
+    className: "d4r-lead-dot",
+    "aria-hidden": "true"
+  }), "A live, audio-reactive visual synth that feeds camera, mic and shader decay into one browser instrument.")), React.createElement("div", {
+    className: "d4r-gate-specs"
+  }, React.createElement("div", null, "ENGINE: WEBGL + AUDIO FFT", React.createElement("br", null), "INPUT: CAMERA / MIC / DEMO", React.createElement("br", null), "SCENES: 001 - 008 MORPH"), React.createElement("div", null, "PRIVACY: EVERYTHING RUNS LOCALLY IN YOUR BROWSER. NOTHING IS UPLOADED.")), React.createElement("div", {
+    className: "d4r-gate-body"
+  }, deck.sharedLook && React.createElement("p", {
     className: "notice"
-  }, "\u2726 A shared look is waiting \u2014 it loads when you start."), React.createElement("div", {
+  }, "A shared look is waiting - it loads when you start."), React.createElement("div", {
     className: "boot-options"
   }, React.createElement(Switch, {
     on: cam,
     onChange: setCam,
-    label: "CAMERA"
+    label: "Camera"
   }), React.createElement(Switch, {
     on: mic,
     onChange: setMic,
-    label: "MICROPHONE"
-  })), React.createElement(Btn, {
-    kind: "primary",
-    className: "boot-go",
+    label: "Microphone"
+  })), React.createElement("div", {
+    className: "d4r-gate-actions"
+  }, React.createElement("button", {
+    type: "button",
+    className: "d4r-gate-primary",
     disabled: busy,
     onClick: () => go({
       camera: cam,
       mic
     })
-  }, busy ? 'STARTING…' : '◉ START'), React.createElement(Btn, {
-    kind: "ghost",
-    className: "boot-demo",
+  }, busy ? 'Starting...' : 'Start instrument'), React.createElement("button", {
+    type: "button",
+    className: "d4r-gate-link",
     disabled: busy,
     onClick: () => go({
       demo: true
     })
-  }, "\u25B6 DEMO \u2014 no camera or mic needed"), React.createElement("p", {
-    className: "hint center"
-  }, "Everything runs in your browser. Nothing is uploaded. Press ", React.createElement("kbd", null, "?"), " any time for shortcuts."), React.createElement("button", {
+  }, "Demo mode (no camera/mic)")), React.createElement("button", {
     type: "button",
     className: "link-btn",
     "aria-expanded": about,
     onClick: () => setAbout(!about)
-  }, about ? '▾' : '▸', " AUTHOR & LICENCE"), about && React.createElement("div", {
+  }, about ? '- ' : '+ ', "Author & licence"), about && React.createElement("div", {
     className: "about"
   }, React.createElement("div", {
     className: "kv"
-  }, React.createElement("span", null, "AUTHOR"), React.createElement("b", null, "MARK DO")), React.createElement("div", {
+  }, React.createElement("span", null, "Author"), React.createElement("b", null, "Mark Do")), React.createElement("div", {
     className: "kv"
-  }, React.createElement("span", null, "CONTACT"), React.createElement("a", {
+  }, React.createElement("span", null, "Contact"), React.createElement("a", {
     href: "mailto:dtcmark@gmail.com"
-  }, "DTCMARK@GMAIL.COM")), React.createElement("p", {
+  }, "dtcmark@gmail.com")), React.createElement("p", {
     className: "hint"
-  }, "PERSONAL USE \u2014 FREE. Use this tool, and anything you make with it, for personal, study and other non commercial work. No permission needed."), React.createElement("p", {
+  }, "Personal use - free for personal, study and non-commercial work."), React.createElement("p", {
     className: "hint"
-  }, "COMMERCIAL USE \u2014 ASK FIRST. Client, brand, resale and any other paid work needs written permission: ", React.createElement("a", {
+  }, "Commercial use - ask first: ", React.createElement("a", {
     href: "mailto:dtcmark@gmail.com?subject=Commercial%20use%20request"
   }, "request a licence"), "."), React.createElement("p", {
     className: "hint"
-  }, "\xA9 2026 MARK DO \u2014 PROVIDED AS IS, NO WARRANTY"))));
+  }, "\xA9 2026 Mark Do - provided as is, no warranty."))), React.createElement("div", {
+    className: "d4r-gate-foot"
+  }, React.createElement("span", null, "H HIDE + D PANEL + V REC + S SNAP"), React.createElement("span", null, "? SHORTCUTS"))));
 }
 function Hud({
+  started,
   dockOpen,
   setDockOpen,
   setHidden,
@@ -1271,101 +1290,127 @@ function Hud({
   }, 3);
   useFrame(d => {
     if (fpsRef.current) {
-      fpsRef.current.textContent = `${d.fps} FPS · ${Math.round(d.renderScale * 100)}%`;
+      fpsRef.current.textContent = `[ ${d.fps} FPS · ${Math.round(d.renderScale * 100)}% ]`;
       fpsRef.current.dataset.health = d.fps >= 50 ? 'good' : d.fps >= 28 ? 'ok' : 'bad';
     }
     if (recRef.current && d.recording) {
       const s = Math.floor((performance.now() - d._recStart) / 1000);
-      recRef.current.textContent = `● REC ${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`;
+      recRef.current.textContent = `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`;
     }
   }, 15);
   const a = deck.audio;
   return React.createElement("header", {
-    className: "hud"
-  }, React.createElement("div", {
-    className: "hud-left"
+    className: "d4r-topbar d4r-topbar--fixed",
+    role: "banner"
+  }, React.createElement("nav", {
+    className: "d4r-switcher",
+    "aria-label": "Dead4Rat Suite"
+  }, React.createElement("a", {
+    className: "d4r-brand",
+    href: "/"
   }, React.createElement("span", {
-    className: "hud-brand"
-  }, "D4R"), React.createElement("span", {
-    className: "hud-dots",
-    title: `Camera ${deck.camera.on ? 'on' : 'off'} · audio ${a.kind}`
-  }, React.createElement("i", {
-    className: cx(deck.camera.on && 'on')
-  }), React.createElement("i", {
-    className: cx(a.running && 'on')
-  })), React.createElement("span", {
+    className: "d4r-brand-mark"
+  }, React.createElement("i", null)), "Dead4Rat"), React.createElement("a", {
+    className: "d4r-app-tab",
+    href: "/",
+    "aria-current": "page"
+  }, React.createElement("span", {
+    className: "d4r-app-idx"
+  }, "001"), React.createElement("span", {
+    className: "d4r-app-name"
+  }, "Terminal Decay")), React.createElement("a", {
+    className: "d4r-app-tab",
+    href: "/theeye/"
+  }, React.createElement("span", {
+    className: "d4r-app-idx"
+  }, "002"), React.createElement("span", {
+    className: "d4r-app-name"
+  }, "The Eye")), React.createElement("a", {
+    className: "d4r-app-tab",
+    href: "/dollyzoom/"
+  }, React.createElement("span", {
+    className: "d4r-app-idx"
+  }, "003"), React.createElement("span", {
+    className: "d4r-app-name"
+  }, "Dollyzoom"))), React.createElement("div", {
+    className: "d4r-telemetry",
+    role: "status",
+    "aria-live": "off"
+  }, started ? React.createElement(React.Fragment, null, React.createElement("span", {
     ref: fpsRef,
-    className: "hud-chip",
+    className: "d4r-telemetry-chip",
     title: `Frames per second · render resolution (quality: ${deck.view.quality})`
-  }), React.createElement("button", {
+  }), React.createElement("span", {
+    className: "d4r-sep-plus",
+    "aria-hidden": "true"
+  }, "+"), React.createElement("button", {
     type: "button",
-    className: cx('hud-chip', deck.camera.on && 'live'),
+    className: cx('d4r-telemetry-chip', deck.camera.on && 'is-live'),
     onClick: () => deck.toggleCamera(),
     title: "Camera on/off"
-  }, "CAM ", deck.camera.on ? 'ON' : 'OFF'), React.createElement("button", {
+  }, "CAM ", deck.camera.on ? 'ON' : 'OFF'), React.createElement("span", {
+    className: "d4r-sep-plus",
+    "aria-hidden": "true"
+  }, "+"), React.createElement("button", {
     type: "button",
-    className: cx('hud-chip', a.running && 'live'),
-    title: "Audio input \u2014 open the AUDIO tab",
+    className: cx('d4r-telemetry-chip', a.running && 'is-live'),
+    title: "Audio input - open the Audio tab",
     onClick: () => openTab('audio')
   }, a.kind === 'off' ? 'AUDIO OFF' : a.kind === 'mic' ? 'MIC' : 'FILE', React.createElement("span", {
     className: "hud-level"
   }, React.createElement("span", {
     ref: lvlRef
   }))), deck.demo && React.createElement("span", {
-    className: "hud-chip dim"
-  }, "DEMO"), deck.recording && React.createElement("span", {
-    ref: recRef,
-    className: "hud-chip rec"
-  }, "\u25CF REC")), React.createElement("div", {
-    className: "hud-right"
-  }, React.createElement(Btn, {
-    small: true,
-    className: "hud-opt",
+    className: "d4r-telemetry-chip"
+  }, "[ DEMO ]"), deck.paused && React.createElement("span", {
+    className: "d4r-telemetry-chip is-live"
+  }, "[ PAUSED ]")) : React.createElement("span", {
+    className: "d4r-telemetry-chip"
+  }, "[ 001 \xB7 AUDIO-REACTIVE VISUAL SYNTH ]")), React.createElement("div", {
+    className: "d4r-actions"
+  }, started && React.createElement(React.Fragment, null, React.createElement("button", {
+    type: "button",
+    className: "d4r-top-btn d4r-top-opt",
     onClick: () => deck.randomize(),
     title: "Random look (R)"
-  }, "\u2684 RANDOM"), React.createElement(Btn, {
-    small: true,
-    className: "hud-opt",
-    onClick: () => deck.snapshot(),
-    title: "Snapshot PNG (P)"
-  }, "\u25FB SNAP"), React.createElement(Btn, {
-    small: true,
-    kind: deck.recording ? 'rec' : undefined,
-    on: deck.recording,
+  }, "Rnd"), React.createElement("button", {
+    type: "button",
+    className: "d4r-top-btn d4r-top-opt",
+    onClick: () => setSander(true),
+    title: "Open Sander - Chladni sand patterns"
+  }, "Sander"), React.createElement("button", {
+    type: "button",
+    className: "d4r-top-btn is-rec-btn",
+    "data-recording": deck.recording ? 'true' : 'false',
     onClick: () => deck.toggleRecord(),
     title: "Record video (V)"
-  }, deck.recording ? '■ STOP' : '● REC'), React.createElement(Btn, {
-    small: true,
-    className: "hud-opt",
-    onClick: () => deck.toggleFullscreen(),
-    title: "Fullscreen (F)",
-    "aria-label": "Fullscreen"
-  }, "\u26F6"), React.createElement(Btn, {
-    small: true,
-    onClick: () => setSander(true),
-    title: "Open SANDER \u2014 Chladni sand patterns",
-    "aria-label": "Open SANDER"
-  }, "\u2726", React.createElement("span", {
-    className: "hud-txt"
-  }, " SANDER")), React.createElement(Btn, {
-    small: true,
-    onClick: () => setHelp(true),
-    title: "Shortcuts (?)",
-    "aria-label": "Help"
-  }, "?"), React.createElement(Btn, {
-    small: true,
-    on: dockOpen,
+  }, React.createElement("i", {
+    className: "d4r-rec-dot"
+  }), React.createElement("span", {
+    ref: recRef
+  }, deck.recording ? '0:00' : 'Rec')), React.createElement("button", {
+    type: "button",
+    className: "d4r-top-btn d4r-top-snap",
+    onClick: () => deck.snapshot(),
+    title: "Snapshot PNG (S)"
+  }, "Snap"), React.createElement("button", {
+    type: "button",
+    className: "d4r-top-btn",
+    "aria-pressed": dockOpen,
     onClick: () => setDockOpen(!dockOpen),
-    title: "Side panel (D)",
-    "aria-label": "Side panel"
-  }, "\u2630", React.createElement("span", {
-    className: "hud-txt"
-  }, " PANEL")), React.createElement(Btn, {
-    small: true,
-    kind: "ghost",
+    title: "Side panel (D)"
+  }, "Panel"), React.createElement("button", {
+    type: "button",
+    className: "d4r-top-btn",
     onClick: () => setHidden(true),
     title: "Hide all controls (H)"
-  }, "HIDE")));
+  }, "Hide"), React.createElement("button", {
+    type: "button",
+    className: "d4r-top-btn d4r-top-btn--icon d4r-top-opt",
+    onClick: () => setHelp(true),
+    title: "Shortcuts (?)",
+    "aria-label": "Shortcuts"
+  }, "?"))));
 }
 function Dock({
   tab,
@@ -1433,7 +1478,7 @@ function SceneBar() {
     }
   }, React.createElement("span", {
     className: "slot-bar-name"
-  }, React.createElement("b", null, menu + 1), " ", slots[menu].name), React.createElement("button", {
+  }, React.createElement("b", null, String(menu + 1).padStart(3, '0')), " ", slots[menu].name), React.createElement("button", {
     type: "button",
     className: "btn btn-sm",
     autoFocus: true,
@@ -1441,9 +1486,7 @@ function SceneBar() {
       setEditing(menu);
       setMenu(-1);
     }
-  }, "\u270E", React.createElement("span", {
-    className: "sb-txt"
-  }, " RENAME")), React.createElement("button", {
+  }, "Rename"), React.createElement("button", {
     type: "button",
     className: "btn btn-sm",
     title: "Overwrite with the current look",
@@ -1451,9 +1494,7 @@ function SceneBar() {
       deck.storeScene(menu);
       setMenu(-1);
     }
-  }, "\u2913", React.createElement("span", {
-    className: "sb-txt"
-  }, " OVERWRITE")), React.createElement("button", {
+  }, "Overwrite"), React.createElement("button", {
     type: "button",
     className: "btn btn-sm danger",
     title: "Clear (can be undone)",
@@ -1461,69 +1502,68 @@ function SceneBar() {
       deck.clearScene(menu);
       setMenu(-1);
     }
-  }, "\u2715", React.createElement("span", {
-    className: "sb-txt"
-  }, " CLEAR")), React.createElement("button", {
+  }, "Clear"), React.createElement("button", {
     type: "button",
     className: "btn btn-sm btn-ghost",
     onClick: () => setMenu(-1),
     "aria-label": "Back to scenes"
-  }, "\u2039", React.createElement("span", {
-    className: "sb-txt"
-  }, " BACK"))) : React.createElement("div", {
+  }, "Back")) : React.createElement("div", {
     className: "scene-slots"
-  }, slots.map((s, i) => React.createElement("div", {
-    key: i,
-    className: cx('slot', s ? 'full' : 'empty', deck.activeScene === i && 'on')
-  }, s ? editing === i ? React.createElement("input", {
-    className: "slot-rename",
-    autoFocus: true,
-    defaultValue: s.name,
-    maxLength: 18,
-    "aria-label": `Name for scene ${i + 1}`,
-    onFocus: () => {
-      cancelRename.current = false;
-    },
-    onBlur: e => {
-      if (!cancelRename.current) deck.renameScene(i, e.target.value || s.name);
-      setEditing(-1);
-    },
-    onKeyDown: e => {
-      e.stopPropagation();
-      if (e.key === 'Escape') cancelRename.current = true;
-      if (e.key === 'Enter' || e.key === 'Escape') e.target.blur();
-    }
-  }) : React.createElement("button", {
-    type: "button",
-    className: "slot-main",
-    onClick: e => e.shiftKey ? deck.storeScene(i) : deck.fireScene(i),
-    title: `Scene ${i + 1}: ${s.name} — click to morph, Shift+click to overwrite with the current look`
-  }, React.createElement("span", {
-    className: "slot-n"
-  }, i + 1), React.createElement("span", {
-    className: "slot-name"
-  }, s.name)) : React.createElement("button", {
-    type: "button",
-    className: "slot-main",
-    onClick: () => deck.storeScene(i),
-    title: `Save the current look into scene ${i + 1}`
-  }, React.createElement("span", {
-    className: "slot-n"
-  }, i + 1), React.createElement("span", {
-    className: "slot-name"
-  }, "+ SAVE")), s && editing !== i && React.createElement("button", {
-    type: "button",
-    className: "slot-more",
-    "aria-label": `Scene ${i + 1} options`,
-    "aria-haspopup": "true",
-    title: "Rename, overwrite or clear",
-    onClick: () => setMenu(i)
-  }, "\u22EF")))), React.createElement("div", {
+  }, slots.map((s, i) => {
+    const idx = String(i + 1).padStart(3, '0');
+    return React.createElement("div", {
+      key: i,
+      className: cx('slot', s ? 'full' : 'empty', deck.activeScene === i && 'on')
+    }, s ? editing === i ? React.createElement("input", {
+      className: "slot-rename",
+      autoFocus: true,
+      defaultValue: s.name,
+      maxLength: 18,
+      "aria-label": `Name for scene ${idx}`,
+      onFocus: () => {
+        cancelRename.current = false;
+      },
+      onBlur: e => {
+        if (!cancelRename.current) deck.renameScene(i, e.target.value || s.name);
+        setEditing(-1);
+      },
+      onKeyDown: e => {
+        e.stopPropagation();
+        if (e.key === 'Escape') cancelRename.current = true;
+        if (e.key === 'Enter' || e.key === 'Escape') e.target.blur();
+      }
+    }) : React.createElement("button", {
+      type: "button",
+      className: "slot-main",
+      onClick: e => e.shiftKey ? deck.storeScene(i) : deck.fireScene(i),
+      title: `Scene ${idx}: ${s.name} - click to morph, Shift+click to overwrite`
+    }, React.createElement("span", {
+      className: "slot-n"
+    }, idx), React.createElement("span", {
+      className: "slot-name"
+    }, s.name)) : React.createElement("button", {
+      type: "button",
+      className: "slot-main",
+      onClick: () => deck.storeScene(i),
+      title: `Save the current look into scene ${idx}`
+    }, React.createElement("span", {
+      className: "slot-n"
+    }, idx), React.createElement("span", {
+      className: "slot-name"
+    }, "+ Save")), s && editing !== i && React.createElement("button", {
+      type: "button",
+      className: "slot-more",
+      "aria-label": `Scene ${idx} options`,
+      "aria-haspopup": "true",
+      title: "Rename, overwrite or clear",
+      onClick: () => setMenu(i)
+    }, "\u22EF"));
+  })), React.createElement("div", {
     className: "scene-tools"
   }, React.createElement("label", {
     className: "morph",
     title: "How long scenes take to blend into each other"
-  }, React.createElement("span", null, "MORPH"), React.createElement("input", {
+  }, React.createElement("span", null, "Morph"), React.createElement("input", {
     type: "range",
     className: "slider",
     min: "0",
@@ -1538,8 +1578,8 @@ function SceneBar() {
     small: true,
     on: deck.auto.on,
     onClick: () => deck.setAuto(!deck.auto.on),
-    title: "Autopilot: move through saved scenes on its own (A). With audio on it waits for a bass hit."
-  }, "AUTO"), React.createElement("select", {
+    title: "Autopilot: move through saved scenes on its own (A)"
+  }, "Auto"), React.createElement("select", {
     className: "select sm",
     value: deck.auto.every,
     onChange: e => deck.setAutoEvery(+e.target.value),
@@ -1551,7 +1591,7 @@ function SceneBar() {
     small: true,
     onClick: () => deck.shareLink(),
     title: "Copy a link that opens this exact look"
-  }, "\u21EA SHARE")));
+  }, "Share")));
 }
 function Help({
   onClose
@@ -1573,18 +1613,18 @@ function Help({
     onClick: e => e.stopPropagation()
   }, React.createElement("h2", {
     id: "help-title"
-  }, "SHORTCUTS"), React.createElement("dl", {
+  }, "Shortcuts"), React.createElement("dl", {
     className: "keys"
   }, SHORTCUTS.map(([k, v]) => React.createElement(React.Fragment, {
     key: k
   }, React.createElement("dt", null, React.createElement("kbd", null, k)), React.createElement("dd", null, v)))), React.createElement("p", {
     className: "hint"
-  }, "Scenes: the bar at the bottom holds 8 saved looks. Click an empty slot to save, a full one to morph to it, Shift+click to overwrite. The \u22EF corner of a slot renames \u270E, overwrites \u2913 or clears \u2715 it. AUTO steps through them."), React.createElement("button", {
+  }, "Scenes: the bar at the bottom holds 8 saved looks (001 - 008). Click an empty slot to save, a full one to morph, Shift+click to overwrite. Auto steps through them."), React.createElement("button", {
     type: "button",
     ref: close,
-    className: "btn",
+    className: "btn btn-primary",
     onClick: onClose
-  }, "CLOSE")));
+  }, "Close")));
 }
 function Toast() {
   const deck = useDeck();
@@ -1609,14 +1649,12 @@ function Toast() {
     }
   }, shown.action.label));
 }
-function Sander({
-  onClose
-}) {
+function Sander() {
   return React.createElement("div", {
     className: "sander"
   }, React.createElement("iframe", {
     src: "sander.html",
-    title: "SANDER \u2014 Chladni sand patterns",
+    title: "Sander - Chladni sand patterns",
     allow: "microphone; camera"
   }));
 }
@@ -1624,7 +1662,7 @@ function App() {
   const deck = useDeck();
   const [started, setStarted] = React.useState(false);
   const [hidden, setHidden] = React.useState(false);
-  const [dockOpen, setDockOpen] = React.useState(() => window.innerWidth > 720);
+  const [dockOpen, setDockOpen] = React.useState(() => window.innerWidth >= 768);
   const [tab, setTab] = React.useState(() => {
     try {
       return localStorage.getItem('d4r_tab') || 'fx';
@@ -1645,11 +1683,11 @@ function App() {
         deck.setInsets({});
         return;
       }
-      const phone = window.innerWidth <= 720;
+      const phone = window.innerWidth < 768;
       deck.setInsets({
         top: 40,
         bottom: 58 + (phone && dockOpen ? Math.round(window.innerHeight * 0.46) : 0),
-        right: !phone && dockOpen ? 344 : 0
+        right: !phone && dockOpen ? 340 : 0
       });
     };
     apply();
@@ -1688,6 +1726,20 @@ function App() {
   React.useEffect(() => {
     const onKey = e => {
       const tag = (e.target.tagName || '').toLowerCase();
+      if (e.altKey && !e.ctrlKey && !e.metaKey) {
+        if (e.code === 'Digit1') {
+          location.href = '/';
+          return;
+        }
+        if (e.code === 'Digit2') {
+          location.href = '/theeye/';
+          return;
+        }
+        if (e.code === 'Digit3') {
+          location.href = '/dollyzoom/';
+          return;
+        }
+      }
       if (e.key === 'Escape') {
         setHelp(false);
         setSander(false);
@@ -1698,6 +1750,11 @@ function App() {
       if (help && e.key !== '?' && e.key !== '/') return;
       if (tag === 'input' && e.target.type !== 'range' && e.target.type !== 'checkbox') return;
       if (tag === 'textarea' || tag === 'select') return;
+      if (e.code === 'Space') {
+        e.preventDefault();
+        if (!sander) deck.setPaused(!deck.paused);
+        return;
+      }
       const digit = e.code && e.code.startsWith('Digit') ? parseInt(e.code.slice(5), 10) : NaN;
       if (digit >= 1 && digit <= 8) {
         e.preventDefault();
@@ -1723,6 +1780,7 @@ function App() {
         case 'f':
           deck.toggleFullscreen();
           break;
+        case 's':
         case 'p':
           deck.snapshot();
           break;
@@ -1740,14 +1798,13 @@ function App() {
     };
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
-  }, [started, deck, help]);
+  }, [started, deck, help, sander]);
   const start = async opts => {
     await deck.start(opts);
     setStarted(true);
   };
-  return React.createElement(React.Fragment, null, !started && React.createElement(Boot, {
-    onStart: start
-  }), started && !hidden && React.createElement(React.Fragment, null, React.createElement(Hud, {
+  return React.createElement(React.Fragment, null, !hidden && React.createElement(Hud, {
+    started: started,
     dockOpen: dockOpen,
     setDockOpen: setDockOpen,
     setHidden: setHidden,
@@ -1757,15 +1814,17 @@ function App() {
       setTab(t);
       setDockOpen(true);
     }
-  }), dockOpen && React.createElement(Dock, {
+  }), !started && React.createElement(Boot, {
+    onStart: start
+  }), started && !hidden && React.createElement(React.Fragment, null, dockOpen && React.createElement(Dock, {
     tab: tab,
     setTab: setTab
   }), React.createElement(SceneBar, null)), started && hidden && React.createElement("button", {
     type: "button",
-    className: "unhide",
+    className: "d4r-unhide",
     onClick: () => setHidden(false),
     title: "Show controls (H or Esc)"
-  }, "D4R"), help && React.createElement(Help, {
+  }, "[ 001 \xB7 ESC ]"), help && React.createElement(Help, {
     onClose: () => setHelp(false)
   }), sander && React.createElement(Sander, null), React.createElement(Toast, null));
 }
@@ -1775,7 +1834,7 @@ function mount() {
   const deck = new D4R.Deck(canvas, video);
   window.__deck = deck;
   if (!deck.renderer.ok) {
-    document.getElementById('root').innerHTML = '<div class="boot"><div class="boot-card"><h1 class="brand">DEAD4RAT</h1><p class="notice">This browser or device has WebGL switched off, so the visuals cannot run. Try a recent Chrome, Edge, Firefox or Safari.</p></div></div>';
+    document.getElementById('root').innerHTML = '<div class="d4r-gate"><div class="d4r-gate-card"><div class="d4r-gate-hero"><div class="d4r-gate-num">001</div><p class="d4r-gate-lead">WebGL is disabled in this browser, so visuals cannot run. Try a recent Chrome, Edge, Firefox or Safari.</p></div></div></div>';
     return;
   }
   ReactDOM.createRoot(document.getElementById('root')).render(React.createElement(DeckContext.Provider, {

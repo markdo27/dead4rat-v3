@@ -1,21 +1,31 @@
-// ═══════════════════════════════════════════════════════════════════════════
-// DEAD4RAT UI — app shell: boot, HUD, dock, scene bar, help, SANDER
-// ═══════════════════════════════════════════════════════════════════════════
+// ===========================================================================
+// DEAD4RAT UI - app shell: boot, unified suite topbar, dock, scene bar, help, SANDER
+// ===========================================================================
 
 const TABS = [
-    ['gen', 'GEN', GenPanel],
+    ['gen', 'Gen', GenPanel],
     ['fx', 'FX', FxPanel],
-    ['audio', 'AUDIO', AudioPanel],
-    ['ai', 'TRACK', AiPanel],
-    ['media', 'MEDIA', MediaPanel],
-    ['out', 'OUTPUT', OutputPanel],
+    ['audio', 'Audio', AudioPanel],
+    ['ai', 'Track', AiPanel],
+    ['media', 'Media', MediaPanel],
+    ['out', 'Out', OutputPanel],
 ];
 
 const SHORTCUTS = [
-    ['1 – 8', 'Fire scene (morph)'], ['Shift + 1 – 8', 'Save / overwrite a scene with the current look'],
-    ['R', 'Random look'], ['A', 'Autopilot on / off'], ['G / Shift + G', 'Next / previous generator'],
-    ['H', 'Hide / show all controls'], ['D', 'Hide / show the side panel'], ['F', 'Fullscreen'],
-    ['P', 'Snapshot (PNG)'], ['V', 'Record video'], ['?', 'This help'], ['Esc', 'Close overlays'],
+    ['Space', 'Pause / resume live visual'],
+    ['1 - 8', 'Fire scene (morph)'],
+    ['Shift + 1 - 8', 'Save / overwrite scene with current look'],
+    ['R', 'Random look'],
+    ['A', 'Autopilot on / off'],
+    ['G / Shift + G', 'Next / previous generator'],
+    ['H', 'Hide / show all controls'],
+    ['D', 'Hide / show the side panel'],
+    ['F', 'Fullscreen'],
+    ['S / P', 'Snapshot PNG'],
+    ['V', 'Record video'],
+    ['Alt + 1 / 2 / 3', 'Switch suite app (001 / 002 / 003)'],
+    ['?', 'This help'],
+    ['Esc', 'Close overlays / restore UI'],
 ];
 
 function Boot({ onStart }) {
@@ -26,37 +36,63 @@ function Boot({ onStart }) {
     const [about, setAbout] = React.useState(false);
     const go = async (opts) => { setBusy(true); await onStart(opts); };
     return (
-        <div className="boot">
-            <div className="boot-card" role="dialog" aria-labelledby="boot-title">
-                <h1 id="boot-title" className="brand">DEAD4RAT<span className="brand-sub">TERMINAL DECAY · LIVE VISUAL SYNTH</span></h1>
-                {deck.sharedLook && <p className="notice">✦ A shared look is waiting — it loads when you start.</p>}
-                <div className="boot-options">
-                    <Switch on={cam} onChange={setCam} label="CAMERA" />
-                    <Switch on={mic} onChange={setMic} label="MICROPHONE" />
+        <div className="d4r-gate">
+            <div className="d4r-gate-card" role="dialog" aria-labelledby="boot-title">
+                <div className="d4r-gate-meta">
+                    <span>[ DEAD4RAT.SPACE ]</span>
+                    <span>[ SYS READY ]</span>
                 </div>
-                <Btn kind="primary" className="boot-go" disabled={busy} onClick={() => go({ camera: cam, mic })}>
-                    {busy ? 'STARTING…' : '◉ START'}
-                </Btn>
-                <Btn kind="ghost" className="boot-demo" disabled={busy} onClick={() => go({ demo: true })}>
-                    ▶ DEMO — no camera or mic needed
-                </Btn>
-                <p className="hint center">Everything runs in your browser. Nothing is uploaded. Press <kbd>?</kbd> any time for shortcuts.</p>
-                <button type="button" className="link-btn" aria-expanded={about} onClick={() => setAbout(!about)}>{about ? '▾' : '▸'} AUTHOR & LICENCE</button>
-                {about && (
-                    <div className="about">
-                        <div className="kv"><span>AUTHOR</span><b>MARK DO</b></div>
-                        <div className="kv"><span>CONTACT</span><a href="mailto:dtcmark@gmail.com">DTCMARK@GMAIL.COM</a></div>
-                        <p className="hint">PERSONAL USE — FREE. Use this tool, and anything you make with it, for personal, study and other non commercial work. No permission needed.</p>
-                        <p className="hint">COMMERCIAL USE — ASK FIRST. Client, brand, resale and any other paid work needs written permission: <a href="mailto:dtcmark@gmail.com?subject=Commercial%20use%20request">request a licence</a>.</p>
-                        <p className="hint">© 2026 MARK DO — PROVIDED AS IS, NO WARRANTY</p>
+                <div className="d4r-gate-hero">
+                    <div className="d4r-gate-head">
+                        <div className="d4r-gate-num">001</div>
+                        <h1 id="boot-title" className="d4r-gate-name">Terminal Decay</h1>
                     </div>
-                )}
+                    <p className="d4r-gate-lead">
+                        <span className="d4r-lead-dot" aria-hidden="true" />
+                        A live, audio-reactive visual synth that feeds camera, mic and shader decay into one browser instrument.
+                    </p>
+                </div>
+                <div className="d4r-gate-specs">
+                    <div>ENGINE: WEBGL + AUDIO FFT<br />INPUT: CAMERA / MIC / DEMO<br />SCENES: 001 - 008 MORPH</div>
+                    <div>PRIVACY: EVERYTHING RUNS LOCALLY IN YOUR BROWSER. NOTHING IS UPLOADED.</div>
+                </div>
+                <div className="d4r-gate-body">
+                    {deck.sharedLook && <p className="notice">A shared look is waiting - it loads when you start.</p>}
+                    <div className="boot-options">
+                        <Switch on={cam} onChange={setCam} label="Camera" />
+                        <Switch on={mic} onChange={setMic} label="Microphone" />
+                    </div>
+                    <div className="d4r-gate-actions">
+                        <button type="button" className="d4r-gate-primary" disabled={busy} onClick={() => go({ camera: cam, mic })}>
+                            {busy ? 'Starting...' : 'Start instrument'}
+                        </button>
+                        <button type="button" className="d4r-gate-link" disabled={busy} onClick={() => go({ demo: true })}>
+                            Demo mode (no camera/mic)
+                        </button>
+                    </div>
+                    <button type="button" className="link-btn" aria-expanded={about} onClick={() => setAbout(!about)}>
+                        {about ? '- ' : '+ '}Author & licence
+                    </button>
+                    {about && (
+                        <div className="about">
+                            <div className="kv"><span>Author</span><b>Mark Do</b></div>
+                            <div className="kv"><span>Contact</span><a href="mailto:dtcmark@gmail.com">dtcmark@gmail.com</a></div>
+                            <p className="hint">Personal use - free for personal, study and non-commercial work.</p>
+                            <p className="hint">Commercial use - ask first: <a href="mailto:dtcmark@gmail.com?subject=Commercial%20use%20request">request a licence</a>.</p>
+                            <p className="hint">© 2026 Mark Do - provided as is, no warranty.</p>
+                        </div>
+                    )}
+                </div>
+                <div className="d4r-gate-foot">
+                    <span>H HIDE + D PANEL + V REC + S SNAP</span>
+                    <span>? SHORTCUTS</span>
+                </div>
             </div>
         </div>
     );
 }
 
-function Hud({ dockOpen, setDockOpen, setHidden, setHelp, setSander, openTab }) {
+function Hud({ started, dockOpen, setDockOpen, setHidden, setHelp, setSander, openTab }) {
     const deck = useDeck();
     const fpsRef = React.useRef(null);
     const lvlRef = React.useRef(null);
@@ -64,46 +100,66 @@ function Hud({ dockOpen, setDockOpen, setHidden, setHelp, setSander, openTab }) 
     const lvlLast = React.useRef(-1);
     useFrame((d) => {
         const v = d.audio.running ? Math.round(Math.max(d.audio.level.BASS, d.audio.level.MID) * 50) / 50 : 0;
-        if (v === lvlLast.current || !lvlRef.current) return; // no DOM write when nothing changed
+        if (v === lvlLast.current || !lvlRef.current) return;
         lvlLast.current = v;
         lvlRef.current.style.transform = `scaleX(${v})`;
     }, 3);
     useFrame((d) => {
         if (fpsRef.current) {
-            fpsRef.current.textContent = `${d.fps} FPS · ${Math.round(d.renderScale * 100)}%`;
+            fpsRef.current.textContent = `[ ${d.fps} FPS · ${Math.round(d.renderScale * 100)}% ]`;
             fpsRef.current.dataset.health = d.fps >= 50 ? 'good' : d.fps >= 28 ? 'ok' : 'bad';
         }
         if (recRef.current && d.recording) {
             const s = Math.floor((performance.now() - d._recStart) / 1000);
-            recRef.current.textContent = `● REC ${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`;
+            recRef.current.textContent = `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`;
         }
     }, 15);
     const a = deck.audio;
     return (
-        <header className="hud">
-            <div className="hud-left">
-                <span className="hud-brand">D4R</span>
-                <span className="hud-dots" title={`Camera ${deck.camera.on ? 'on' : 'off'} · audio ${a.kind}`}>
-                    <i className={cx(deck.camera.on && 'on')} /><i className={cx(a.running && 'on')} />
-                </span>
-                <span ref={fpsRef} className="hud-chip" title={`Frames per second · render resolution (quality: ${deck.view.quality})`} />
-                <button type="button" className={cx('hud-chip', deck.camera.on && 'live')} onClick={() => deck.toggleCamera()} title="Camera on/off">CAM {deck.camera.on ? 'ON' : 'OFF'}</button>
-                <button type="button" className={cx('hud-chip', a.running && 'live')} title="Audio input — open the AUDIO tab" onClick={() => openTab('audio')}>
-                    {a.kind === 'off' ? 'AUDIO OFF' : a.kind === 'mic' ? 'MIC' : 'FILE'}
-                    <span className="hud-level"><span ref={lvlRef} /></span>
-                </button>
-                {deck.demo && <span className="hud-chip dim">DEMO</span>}
-                {deck.recording && <span ref={recRef} className="hud-chip rec">● REC</span>}
+        <header className="d4r-topbar d4r-topbar--fixed" role="banner">
+            <nav className="d4r-switcher" aria-label="Dead4Rat Suite">
+                <a className="d4r-brand" href="/"><span className="d4r-brand-mark"><i /></span>Dead4Rat</a>
+                <a className="d4r-app-tab" href="/" aria-current="page"><span className="d4r-app-idx">001</span><span className="d4r-app-name">Terminal Decay</span></a>
+                <a className="d4r-app-tab" href="/theeye/"><span className="d4r-app-idx">002</span><span className="d4r-app-name">The Eye</span></a>
+                <a className="d4r-app-tab" href="/dollyzoom/"><span className="d4r-app-idx">003</span><span className="d4r-app-name">Dollyzoom</span></a>
+            </nav>
+
+            <div className="d4r-telemetry" role="status" aria-live="off">
+                {started ? (
+                    <React.Fragment>
+                        <span ref={fpsRef} className="d4r-telemetry-chip" title={`Frames per second · render resolution (quality: ${deck.view.quality})`} />
+                        <span className="d4r-sep-plus" aria-hidden="true">+</span>
+                        <button type="button" className={cx('d4r-telemetry-chip', deck.camera.on && 'is-live')} onClick={() => deck.toggleCamera()} title="Camera on/off">
+                            CAM {deck.camera.on ? 'ON' : 'OFF'}
+                        </button>
+                        <span className="d4r-sep-plus" aria-hidden="true">+</span>
+                        <button type="button" className={cx('d4r-telemetry-chip', a.running && 'is-live')} title="Audio input - open the Audio tab" onClick={() => openTab('audio')}>
+                            {a.kind === 'off' ? 'AUDIO OFF' : a.kind === 'mic' ? 'MIC' : 'FILE'}
+                            <span className="hud-level"><span ref={lvlRef} /></span>
+                        </button>
+                        {deck.demo && <span className="d4r-telemetry-chip">[ DEMO ]</span>}
+                        {deck.paused && <span className="d4r-telemetry-chip is-live">[ PAUSED ]</span>}
+                    </React.Fragment>
+                ) : (
+                    <span className="d4r-telemetry-chip">[ 001 · AUDIO-REACTIVE VISUAL SYNTH ]</span>
+                )}
             </div>
-            <div className="hud-right">
-                <Btn small className="hud-opt" onClick={() => deck.randomize()} title="Random look (R)">⚄ RANDOM</Btn>
-                <Btn small className="hud-opt" onClick={() => deck.snapshot()} title="Snapshot PNG (P)">◻ SNAP</Btn>
-                <Btn small kind={deck.recording ? 'rec' : undefined} on={deck.recording} onClick={() => deck.toggleRecord()} title="Record video (V)">{deck.recording ? '■ STOP' : '● REC'}</Btn>
-                <Btn small className="hud-opt" onClick={() => deck.toggleFullscreen()} title="Fullscreen (F)" aria-label="Fullscreen">⛶</Btn>
-                <Btn small onClick={() => setSander(true)} title="Open SANDER — Chladni sand patterns" aria-label="Open SANDER">✦<span className="hud-txt"> SANDER</span></Btn>
-                <Btn small onClick={() => setHelp(true)} title="Shortcuts (?)" aria-label="Help">?</Btn>
-                <Btn small on={dockOpen} onClick={() => setDockOpen(!dockOpen)} title="Side panel (D)" aria-label="Side panel">☰<span className="hud-txt"> PANEL</span></Btn>
-                <Btn small kind="ghost" onClick={() => setHidden(true)} title="Hide all controls (H)">HIDE</Btn>
+
+            <div className="d4r-actions">
+                {started && (
+                    <React.Fragment>
+                        <button type="button" className="d4r-top-btn d4r-top-opt" onClick={() => deck.randomize()} title="Random look (R)">Rnd</button>
+                        <button type="button" className="d4r-top-btn d4r-top-opt" onClick={() => setSander(true)} title="Open Sander - Chladni sand patterns">Sander</button>
+                        <button type="button" className="d4r-top-btn is-rec-btn" data-recording={deck.recording ? 'true' : 'false'} onClick={() => deck.toggleRecord()} title="Record video (V)">
+                            <i className="d4r-rec-dot" />
+                            <span ref={recRef}>{deck.recording ? '0:00' : 'Rec'}</span>
+                        </button>
+                        <button type="button" className="d4r-top-btn d4r-top-snap" onClick={() => deck.snapshot()} title="Snapshot PNG (S)">Snap</button>
+                        <button type="button" className="d4r-top-btn" aria-pressed={dockOpen} onClick={() => setDockOpen(!dockOpen)} title="Side panel (D)">Panel</button>
+                        <button type="button" className="d4r-top-btn" onClick={() => setHidden(true)} title="Hide all controls (H)">Hide</button>
+                        <button type="button" className="d4r-top-btn d4r-top-btn--icon d4r-top-opt" onClick={() => setHelp(true)} title="Shortcuts (?)" aria-label="Shortcuts">?</button>
+                    </React.Fragment>
+                )}
             </div>
         </header>
     );
@@ -147,53 +203,56 @@ function SceneBar() {
                 <div className="slot-bar" role="group" aria-label={`Scene ${menu + 1} options`}
                     onBlur={(e) => { if (!e.currentTarget.contains(e.relatedTarget)) setMenu(-1); }}
                     onKeyDown={(e) => { if (e.key === 'Escape') { e.stopPropagation(); setMenu(-1); } }}>
-                    <span className="slot-bar-name"><b>{menu + 1}</b> {slots[menu].name}</span>
-                    <button type="button" className="btn btn-sm" autoFocus onClick={() => { setEditing(menu); setMenu(-1); }}>✎<span className="sb-txt"> RENAME</span></button>
-                    <button type="button" className="btn btn-sm" title="Overwrite with the current look" onClick={() => { deck.storeScene(menu); setMenu(-1); }}>⤓<span className="sb-txt"> OVERWRITE</span></button>
-                    <button type="button" className="btn btn-sm danger" title="Clear (can be undone)" onClick={() => { deck.clearScene(menu); setMenu(-1); }}>✕<span className="sb-txt"> CLEAR</span></button>
-                    <button type="button" className="btn btn-sm btn-ghost" onClick={() => setMenu(-1)} aria-label="Back to scenes">‹<span className="sb-txt"> BACK</span></button>
+                    <span className="slot-bar-name"><b>{String(menu + 1).padStart(3, '0')}</b> {slots[menu].name}</span>
+                    <button type="button" className="btn btn-sm" autoFocus onClick={() => { setEditing(menu); setMenu(-1); }}>Rename</button>
+                    <button type="button" className="btn btn-sm" title="Overwrite with the current look" onClick={() => { deck.storeScene(menu); setMenu(-1); }}>Overwrite</button>
+                    <button type="button" className="btn btn-sm danger" title="Clear (can be undone)" onClick={() => { deck.clearScene(menu); setMenu(-1); }}>Clear</button>
+                    <button type="button" className="btn btn-sm btn-ghost" onClick={() => setMenu(-1)} aria-label="Back to scenes">Back</button>
                 </div>
             ) : (
             <div className="scene-slots">
-                {slots.map((s, i) => (
-                    <div key={i} className={cx('slot', s ? 'full' : 'empty', deck.activeScene === i && 'on')}>
-                        {s ? (
-                            editing === i ? (
-                                <input className="slot-rename" autoFocus defaultValue={s.name} maxLength={18} aria-label={`Name for scene ${i + 1}`}
-                                    onFocus={() => { cancelRename.current = false; }}
-                                    onBlur={(e) => { if (!cancelRename.current) deck.renameScene(i, e.target.value || s.name); setEditing(-1); }}
-                                    onKeyDown={(e) => { e.stopPropagation(); if (e.key === 'Escape') cancelRename.current = true; if (e.key === 'Enter' || e.key === 'Escape') e.target.blur(); }} />
+                {slots.map((s, i) => {
+                    const idx = String(i + 1).padStart(3, '0');
+                    return (
+                        <div key={i} className={cx('slot', s ? 'full' : 'empty', deck.activeScene === i && 'on')}>
+                            {s ? (
+                                editing === i ? (
+                                    <input className="slot-rename" autoFocus defaultValue={s.name} maxLength={18} aria-label={`Name for scene ${idx}`}
+                                        onFocus={() => { cancelRename.current = false; }}
+                                        onBlur={(e) => { if (!cancelRename.current) deck.renameScene(i, e.target.value || s.name); setEditing(-1); }}
+                                        onKeyDown={(e) => { e.stopPropagation(); if (e.key === 'Escape') cancelRename.current = true; if (e.key === 'Enter' || e.key === 'Escape') e.target.blur(); }} />
+                                ) : (
+                                    <button type="button" className="slot-main" onClick={(e) => e.shiftKey ? deck.storeScene(i) : deck.fireScene(i)}
+                                        title={`Scene ${idx}: ${s.name} - click to morph, Shift+click to overwrite`}>
+                                        <span className="slot-n">{idx}</span><span className="slot-name">{s.name}</span>
+                                    </button>
+                                )
                             ) : (
-                                <button type="button" className="slot-main" onClick={(e) => e.shiftKey ? deck.storeScene(i) : deck.fireScene(i)}
-                                    title={`Scene ${i + 1}: ${s.name} — click to morph, Shift+click to overwrite with the current look`}>
-                                    <span className="slot-n">{i + 1}</span><span className="slot-name">{s.name}</span>
+                                <button type="button" className="slot-main" onClick={() => deck.storeScene(i)} title={`Save the current look into scene ${idx}`}>
+                                    <span className="slot-n">{idx}</span><span className="slot-name">+ Save</span>
                                 </button>
-                            )
-                        ) : (
-                            <button type="button" className="slot-main" onClick={() => deck.storeScene(i)} title={`Save the current look into scene ${i + 1}`}>
-                                <span className="slot-n">{i + 1}</span><span className="slot-name">+ SAVE</span>
-                            </button>
-                        )}
-                        {s && editing !== i && (
-                            <button type="button" className="slot-more" aria-label={`Scene ${i + 1} options`} aria-haspopup="true"
-                                title="Rename, overwrite or clear" onClick={() => setMenu(i)}>⋯</button>
-                        )}
-                    </div>
-                ))}
+                            )}
+                            {s && editing !== i && (
+                                <button type="button" className="slot-more" aria-label={`Scene ${idx} options`} aria-haspopup="true"
+                                    title="Rename, overwrite or clear" onClick={() => setMenu(i)}>⋯</button>
+                            )}
+                        </div>
+                    );
+                })}
             </div>
             )}
             <div className="scene-tools">
                 <label className="morph" title="How long scenes take to blend into each other">
-                    <span>MORPH</span>
+                    <span>Morph</span>
                     <input type="range" className="slider" min="0" max="5000" step="100" value={deck.morphMs}
                         style={{ '--pct': `${deck.morphMs / 50}%` }} onChange={(e) => deck.setMorphMs(+e.target.value)} />
                     <b>{morphS === 0 ? 'CUT' : `${morphS.toFixed(1)}s`}</b>
                 </label>
-                <Btn small on={deck.auto.on} onClick={() => deck.setAuto(!deck.auto.on)} title="Autopilot: move through saved scenes on its own (A). With audio on it waits for a bass hit.">AUTO</Btn>
+                <Btn small on={deck.auto.on} onClick={() => deck.setAuto(!deck.auto.on)} title="Autopilot: move through saved scenes on its own (A)">Auto</Btn>
                 <select className="select sm" value={deck.auto.every} onChange={(e) => deck.setAutoEvery(+e.target.value)} aria-label="Autopilot interval">
                     {[4, 8, 16, 32, 64].map(s => <option key={s} value={s}>{s}s</option>)}
                 </select>
-                <Btn small onClick={() => deck.shareLink()} title="Copy a link that opens this exact look">⇪ SHARE</Btn>
+                <Btn small onClick={() => deck.shareLink()} title="Copy a link that opens this exact look">Share</Btn>
             </div>
         </footer>
     );
@@ -205,12 +264,12 @@ function Help({ onClose }) {
     return (
         <div className="modal" role="dialog" aria-modal="true" aria-labelledby="help-title" onClick={onClose}>
             <div className="modal-card" onClick={(e) => e.stopPropagation()}>
-                <h2 id="help-title">SHORTCUTS</h2>
+                <h2 id="help-title">Shortcuts</h2>
                 <dl className="keys">
                     {SHORTCUTS.map(([k, v]) => <React.Fragment key={k}><dt><kbd>{k}</kbd></dt><dd>{v}</dd></React.Fragment>)}
                 </dl>
-                <p className="hint">Scenes: the bar at the bottom holds 8 saved looks. Click an empty slot to save, a full one to morph to it, Shift+click to overwrite. The ⋯ corner of a slot renames ✎, overwrites ⤓ or clears ✕ it. AUTO steps through them.</p>
-                <button type="button" ref={close} className="btn" onClick={onClose}>CLOSE</button>
+                <p className="hint">Scenes: the bar at the bottom holds 8 saved looks (001 - 008). Click an empty slot to save, a full one to morph, Shift+click to overwrite. Auto steps through them.</p>
+                <button type="button" ref={close} className="btn btn-primary" onClick={onClose}>Close</button>
             </div>
         </div>
     );
@@ -234,10 +293,10 @@ function Toast() {
     );
 }
 
-function Sander({ onClose }) {
+function Sander() {
     return (
         <div className="sander">
-            <iframe src="sander.html" title="SANDER — Chladni sand patterns" allow="microphone; camera" />
+            <iframe src="sander.html" title="Sander - Chladni sand patterns" allow="microphone; camera" />
         </div>
     );
 }
@@ -246,7 +305,7 @@ function App() {
     const deck = useDeck();
     const [started, setStarted] = React.useState(false);
     const [hidden, setHidden] = React.useState(false);
-    const [dockOpen, setDockOpen] = React.useState(() => window.innerWidth > 720);
+    const [dockOpen, setDockOpen] = React.useState(() => window.innerWidth >= 768);
     const [tab, setTab] = React.useState(() => { try { return localStorage.getItem('d4r_tab') || 'fx'; } catch (e) { return 'fx'; } });
     const [help, setHelp] = React.useState(false);
     const [sander, setSander] = React.useState(false);
@@ -257,11 +316,11 @@ function App() {
     React.useEffect(() => {
         const apply = () => {
             if (!started || hidden) { deck.setInsets({}); return; }
-            const phone = window.innerWidth <= 720;
+            const phone = window.innerWidth < 768;
             deck.setInsets({
                 top: 40,
                 bottom: 58 + (phone && dockOpen ? Math.round(window.innerHeight * 0.46) : 0),
-                right: !phone && dockOpen ? 344 : 0,
+                right: !phone && dockOpen ? 340 : 0,
             });
         };
         apply();
@@ -289,11 +348,17 @@ function App() {
     React.useEffect(() => {
         const onKey = (e) => {
             const tag = (e.target.tagName || '').toLowerCase();
+            if (e.altKey && !e.ctrlKey && !e.metaKey) {
+                if (e.code === 'Digit1') { location.href = '/'; return; }
+                if (e.code === 'Digit2') { location.href = '/theeye/'; return; }
+                if (e.code === 'Digit3') { location.href = '/dollyzoom/'; return; }
+            }
             if (e.key === 'Escape') { setHelp(false); setSander(false); setHidden(false); return; }
             if (!started || e.metaKey || e.ctrlKey || e.altKey || e.repeat) return;
             if (help && e.key !== '?' && e.key !== '/') return;
             if (tag === 'input' && e.target.type !== 'range' && e.target.type !== 'checkbox') return;
             if (tag === 'textarea' || tag === 'select') return;
+            if (e.code === 'Space') { e.preventDefault(); if (!sander) deck.setPaused(!deck.paused); return; }
             const digit = e.code && e.code.startsWith('Digit') ? parseInt(e.code.slice(5), 10) : NaN;
             if (digit >= 1 && digit <= 8) { e.preventDefault(); if (e.shiftKey) deck.storeScene(digit - 1); else deck.fireScene(digit - 1); return; }
             switch (e.key.toLowerCase()) {
@@ -303,7 +368,7 @@ function App() {
                 case 'h': setHidden(h => !h); break;
                 case 'd': setDockOpen(o => !o); break;
                 case 'f': deck.toggleFullscreen(); break;
-                case 'p': deck.snapshot(); break;
+                case 's': case 'p': deck.snapshot(); break;
                 case 'v': deck.toggleRecord(); break;
                 case '?': case '/': setHelp(h => !h); break;
                 default: return;
@@ -312,22 +377,24 @@ function App() {
         };
         window.addEventListener('keydown', onKey);
         return () => window.removeEventListener('keydown', onKey);
-    }, [started, deck, help]);
+    }, [started, deck, help, sander]);
 
     const start = async (opts) => { await deck.start(opts); setStarted(true); };
 
     return (
         <React.Fragment>
+            {!hidden && (
+                <Hud started={started} dockOpen={dockOpen} setDockOpen={setDockOpen} setHidden={setHidden} setHelp={setHelp} setSander={setSander} openTab={(t) => { setTab(t); setDockOpen(true); }} />
+            )}
             {!started && <Boot onStart={start} />}
             {started && !hidden && (
                 <React.Fragment>
-                    <Hud dockOpen={dockOpen} setDockOpen={setDockOpen} setHidden={setHidden} setHelp={setHelp} setSander={setSander} openTab={(t) => { setTab(t); setDockOpen(true); }} />
                     {dockOpen && <Dock tab={tab} setTab={setTab} />}
                     <SceneBar />
                 </React.Fragment>
             )}
             {started && hidden && (
-                <button type="button" className="unhide" onClick={() => setHidden(false)} title="Show controls (H or Esc)">D4R</button>
+                <button type="button" className="d4r-unhide" onClick={() => setHidden(false)} title="Show controls (H or Esc)">[ 001 · ESC ]</button>
             )}
             {help && <Help onClose={() => setHelp(false)} />}
             {sander && <Sander />}
@@ -340,9 +407,9 @@ function mount() {
     const canvas = document.getElementById('stage');
     const video = document.getElementById('camera');
     const deck = new D4R.Deck(canvas, video);
-    window.__deck = deck; // handy for debugging from the console
+    window.__deck = deck;
     if (!deck.renderer.ok) {
-        document.getElementById('root').innerHTML = '<div class="boot"><div class="boot-card"><h1 class="brand">DEAD4RAT</h1><p class="notice">This browser or device has WebGL switched off, so the visuals cannot run. Try a recent Chrome, Edge, Firefox or Safari.</p></div></div>';
+        document.getElementById('root').innerHTML = '<div class="d4r-gate"><div class="d4r-gate-card"><div class="d4r-gate-hero"><div class="d4r-gate-num">001</div><p class="d4r-gate-lead">WebGL is disabled in this browser, so visuals cannot run. Try a recent Chrome, Edge, Firefox or Safari.</p></div></div></div>';
         return;
     }
     ReactDOM.createRoot(document.getElementById('root')).render(
