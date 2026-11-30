@@ -302,6 +302,16 @@ function OutputPanel() {
     return (
         <div className="panel-body">
             <Section title="CAMERA" right={<Switch on={deck.camera.on} onChange={() => deck.toggleCamera()} label={deck.camera.on ? 'ON' : 'OFF'} />}>
+                {deck.camera.devices && deck.camera.devices.length > 1 && (
+                    <div className="param param-opts">
+                        <span className="param-label">DEVICE</span>
+                        <select className="select" value={deck.camera.deviceId || ''} onChange={(e) => deck.selectCameraDevice(e.target.value)} aria-label="Camera device">
+                            {deck.camera.devices.map((cam, idx) => (
+                                <option key={cam.deviceId} value={cam.deviceId}>{cam.label || `Camera ${idx + 1}`}</option>
+                            ))}
+                        </select>
+                    </div>
+                )}
                 <div className="param param-opts">
                     <span className="param-label">MIRROR</span>
                     <Switch on={deck.camera.mirror} onChange={(on) => deck.setMirror(on)} title="Selfie view: move left, image moves left" />

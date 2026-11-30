@@ -8,7 +8,19 @@ const TARGETS = [
   path.resolve(ROOT, '../theeye/src/styles/vendor'),
   path.resolve(ROOT, '../dollyzoom/src/vendor'),
 ];
-const FILES = ['d4r-tokens.css', 'd4r-shell.css', 'd4r-suite.json'];
+const FILES = [
+  'd4r-tokens.css',
+  'd4r-shell.css',
+  'd4r-suite.json',
+  'd4r-capture.js',
+  'd4r-capture.d.ts',
+  'd4r-share.js',
+  'd4r-share.d.ts',
+  'd4r-idle.js',
+  'd4r-idle.d.ts',
+  'd4r-quality.js',
+  'd4r-quality.d.ts',
+];
 // FAULT layer (MIT, JAS.BLACK): copied into a fault/ folder next to the kit files. The licence goes over unchanged.
 const FAULT_FILES = ['fault/fault-engine.js', 'fault/d4r-fault.js', 'fault/d4r-fault.css', 'fault/d4r-fault.d.ts', 'fault/LICENSE-FAULT.txt'];
 const CHECK_ONLY = process.argv.includes('--check');

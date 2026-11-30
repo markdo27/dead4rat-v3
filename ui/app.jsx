@@ -334,17 +334,38 @@ function App() {
     React.useEffect(() => { deck.setPaused(sander); }, [sander]);
 
     // Shared FAULT layer (ui-kit/fault): a FAULT button in the top bar, off until the user turns it on.
-    // capture() runs right after each deck frame because the stage canvas does not keep its buffer.
+    // Deck calls fault.capture() right after render and before recording pushes the frame.
     React.useEffect(() => {
         if (!started || !window.D4RFault) return undefined;
         const fault = window.D4RFault.mount({ source: '#stage', actions: '.d4r-actions', before: '.is-rec-btn' });
-        const off = deck.onFrame(() => fault.capture());
-        return () => { off(); fault.destroy(); };
-    }, [started]);
+        deck.setFaultHandle(fault);
+        return () => { deck.setFaultHandle(null); fault.destroy(); };
+    }, [started, deck]);
+
+    // Shared auto-idle watcher: fades bottom scene bar and cursor after 4s stillness when dock is closed.
+    React.useEffect(() => {
+        if (!window.D4RIdle) return undefined;
+        const watcher = window.D4RIdle.createIdleWatcher({
+            delayMs: 4000,
+            enabled: started && !hidden && !dockOpen && !help && !sander,
+            keep: ['.d4r-topbar', '.scenebar', '.dock'],
+            onChange: (isIdle) => document.body.classList.toggle('is-idle', isIdle),
+        });
+        return () => { watcher.destroy(); document.body.classList.remove('is-idle'); };
+    }, [started, hidden, dockOpen, help, sander]);
 
     // Hidden mode: fade the cursor out when idle.
     React.useEffect(() => {
         if (!hidden) { document.body.classList.remove('idle'); return; }
+        if (window.D4RIdle) {
+            const w = window.D4RIdle.createIdleWatcher({
+                delayMs: 2000,
+                enabled: true,
+                keep: ['.d4r-unhide'],
+                onChange: (isIdle) => document.body.classList.toggle('idle', isIdle),
+            });
+            return () => { w.destroy(); document.body.classList.remove('idle'); };
+        }
         let id;
         const wake = () => { document.body.classList.remove('idle'); clearTimeout(id); id = setTimeout(() => document.body.classList.add('idle'), 2000); };
         wake();

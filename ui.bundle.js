@@ -966,7 +966,19 @@ function OutputPanel() {
       onChange: () => deck.toggleCamera(),
       label: deck.camera.on ? 'ON' : 'OFF'
     })
-  }, React.createElement("div", {
+  }, deck.camera.devices && deck.camera.devices.length > 1 && React.createElement("div", {
+    className: "param param-opts"
+  }, React.createElement("span", {
+    className: "param-label"
+  }, "DEVICE"), React.createElement("select", {
+    className: "select",
+    value: deck.camera.deviceId || '',
+    onChange: e => deck.selectCameraDevice(e.target.value),
+    "aria-label": "Camera device"
+  }, deck.camera.devices.map((cam, idx) => React.createElement("option", {
+    key: cam.deviceId,
+    value: cam.deviceId
+  }, cam.label || `Camera ${idx + 1}`)))), React.createElement("div", {
     className: "param param-opts"
   }, React.createElement("span", {
     className: "param-label"
@@ -1602,16 +1614,41 @@ function App() {
       actions: '.d4r-actions',
       before: '.is-rec-btn'
     });
-    const off = deck.onFrame(() => fault.capture());
+    deck.setFaultHandle(fault);
     return () => {
-      off();
+      deck.setFaultHandle(null);
       fault.destroy();
     };
-  }, [started]);
+  }, [started, deck]);
+  React.useEffect(() => {
+    if (!window.D4RIdle) return undefined;
+    const watcher = window.D4RIdle.createIdleWatcher({
+      delayMs: 4000,
+      enabled: started && !hidden && !dockOpen && !help && !sander,
+      keep: ['.d4r-topbar', '.scenebar', '.dock'],
+      onChange: isIdle => document.body.classList.toggle('is-idle', isIdle)
+    });
+    return () => {
+      watcher.destroy();
+      document.body.classList.remove('is-idle');
+    };
+  }, [started, hidden, dockOpen, help, sander]);
   React.useEffect(() => {
     if (!hidden) {
       document.body.classList.remove('idle');
       return;
+    }
+    if (window.D4RIdle) {
+      const w = window.D4RIdle.createIdleWatcher({
+        delayMs: 2000,
+        enabled: true,
+        keep: ['.d4r-unhide'],
+        onChange: isIdle => document.body.classList.toggle('idle', isIdle)
+      });
+      return () => {
+        w.destroy();
+        document.body.classList.remove('idle');
+      };
     }
     let id;
     const wake = () => {

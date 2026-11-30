@@ -44,6 +44,8 @@ class Deck {
         this.audio = new D.AudioEngine();
         this.camera = new D.Camera(video);
         this.camera.mirror = prefs.mirror !== false;
+        this.camera.deviceId = prefs.cameraId || '';
+        this.camera.onDevicesChange = () => this.emit();
         this.media = new D.MediaLayers();
         this.blobs = new D.BlobTracker();
         this.overlay = new D.TrackingOverlay();
@@ -67,8 +69,17 @@ class Deck {
         this.demo = false;
         this.paused = false;
         this.recording = false;
+        this._fault = null;
+        this._recHandle = null;
         this.fps = 0;
         this.frameMs = 16.7;
+        this._gov = window.D4RQuality
+            ? window.D4RQuality.createGovernor(this.view.quality.toLowerCase(), {
+                steps: [1.0, 0.85, 0.75, 0.6, 0.5, 0.4],
+                lowScale: 0.5,
+                medScale: 0.75,
+            })
+            : null;
         this._q = { level: QUALITY_FIXED[this.view.quality] ?? 3, lastChange: 0, lastDrop: 0, droppedFrom: -1, samples: [] };
         this._subs = new Set();
         this._frameSubs = new Set();
@@ -77,7 +88,8 @@ class Deck {
 
         this.sharedLook = null;
         const qs = new URLSearchParams(location.search);
-        const shared = qs.get('look') || qs.get('p');
+        const hs = new URLSearchParams(location.hash.replace(/^#/, ''));
+        const shared = qs.get('look') || qs.get('p') || hs.get('look') || hs.get('s');
         if (shared) {
             this.sharedLook = D.decodeLook(shared);
             this.sharedLinkBroken = !this.sharedLook;
@@ -101,7 +113,7 @@ class Deck {
     }
     notify(msg, kind = 'info', action = null) { this.toast = { msg, kind, action, id: Date.now() + Math.random() }; this.emit(); }
     _savePrefs() {
-        try { localStorage.setItem(PREFS_KEY, JSON.stringify({ view: this.view, morphMs: this.morphMs, autoEvery: this.auto.every, mirror: this.camera.mirror })); } catch (e) {}
+        try { localStorage.setItem(PREFS_KEY, JSON.stringify({ view: this.view, morphMs: this.morphMs, autoEvery: this.auto.every, mirror: this.camera.mirror, cameraId: this.camera.deviceId })); } catch (e) {}
     }
 
     // ── Boot ───────────────────────────────────────────────────────────────
@@ -345,9 +357,12 @@ class Deck {
     }
 
     // ── Output / view ──────────────────────────────────────────────────────
+    setFaultHandle(handle) { this._fault = handle || null; }
+
     setView(patch) {
         Object.assign(this.view, patch);
         if ('quality' in patch) {
+            if (this._gov) this._gov.setMode(patch.quality.toLowerCase());
             if (patch.quality !== 'AUTO') this._q.level = QUALITY_FIXED[patch.quality];
             this._q.droppedFrom = -1;
         }
@@ -358,15 +373,26 @@ class Deck {
     setMirror(on) { this.camera.mirror = on; this._savePrefs(); this.emit(); }
 
     _applyQuality() {
+        if (this._gov) {
+            const r = this._gov.scale;
+            const g = Math.max(0.35, Math.min(0.6, +(r * 0.6).toFixed(2)));
+            this.renderer.setView({ format: this.view.format, renderScale: r, genScale: g });
+            return;
+        }
         const s = QUALITY_STEPS[this._q.level];
         this.renderer.setView({ format: this.view.format, renderScale: s.r, genScale: s.g });
     }
-    get renderScale() { return QUALITY_STEPS[this._q.level].r; }
+    get renderScale() { return this._gov ? this._gov.scale : QUALITY_STEPS[this._q.level].r; }
 
-    // AUTO quality: judge the median frame time over ~1 s windows. Drop fast
-    // (two steps when far over budget), climb slowly, never climb in the first
-    // 5 s, and don't retry a level that just proved too slow.
+    // Shared D4RQuality governor: adapts scale on AUTO and locks to 100% while recording.
     _governor(t, dt) {
+        if (this._gov) {
+            if (this.morph) return;
+            const changed = this._gov.tick(dt);
+            this.frameMs = this._gov.frameMs;
+            if (changed) { this._applyQuality(); this.emit(); }
+            return;
+        }
         const q = this._q;
         q.samples.push(dt);
         if (t - (q.winT || t) < 1000 || q.samples.length < 8) return;
@@ -398,6 +424,15 @@ class Deck {
     async toggleCamera() {
         if (this.camera.on) { this.camera.stop(); }
         else if (!(await this.camera.start())) this.notify(this.camera.error, 'warn');
+        this.emit();
+    }
+
+    async selectCameraDevice(deviceId) {
+        this.camera.deviceId = deviceId || '';
+        this._savePrefs();
+        if (this.camera.on) {
+            if (!(await this.camera.start(this.camera.deviceId))) this.notify(this.camera.error, 'warn');
+        }
         this.emit();
     }
 
@@ -453,79 +488,113 @@ class Deck {
     removeLayer(id) { this.media.remove(id); this.emit(); }
 
     // ── Capture ────────────────────────────────────────────────────────────
-    _compose(src, w = src.width, h = src.height) {
-        const out = document.createElement('canvas');
-        out.width = w; out.height = h;
-        const ctx = out.getContext('2d');
-        ctx.imageSmoothingQuality = 'high';
-        ctx.drawImage(src, 0, 0, w, h);
-        if (this.overlay.visible) ctx.drawImage(this.overlay.canvas, 0, 0, out.width, out.height);
-        return out;
+    _drawTrackingOverlay(ctx, w, h) {
+        if (this.overlay.visible) ctx.drawImage(this.overlay.canvas, 0, 0, w, h);
     }
 
     snapshot() {
         if (!this.started) return;
         if (this.paused) { this.notify('Close SANDER to take a snapshot', 'warn'); return; }
+        const cap = window.D4RCapture;
+        const drawOverlay = this.overlay.visible ? (ctx, ow, oh) => this._drawTrackingOverlay(ctx, ow, oh) : undefined;
+        const faultCanvas = this._fault && this._fault.canvas;
+        if (cap && faultCanvas) {
+            const { w, h } = this.renderer.disp;
+            const outW = Math.max(faultCanvas.width, w);
+            const outH = Math.max(faultCanvas.height, h);
+            cap.snapshotCanvas({
+                source: this.canvas,
+                getSource: () => (this._fault && this._fault.canvas) || this.canvas,
+                width: outW,
+                height: outH,
+                drawOverlay,
+                filename: `dead4rat_${stamp()}.png`,
+            }).then((res) => {
+                if (res) this.notify(`Snapshot saved (${res.width}×${res.height}, FAULT)`);
+            });
+            return;
+        }
         this.renderer.snapshot((c) => {
-            // Saved at the size it is shown; below full quality the frame is scaled up.
             const { w, h } = this.renderer.disp;
             const full = c.width >= w;
-            this._compose(c, full ? c.width : w, full ? c.height : h).toBlob((blob) => {
+            const outW = full ? c.width : w;
+            const outH = full ? c.height : h;
+            if (cap) {
+                cap.snapshotCanvas({
+                    source: c,
+                    includeFault: false,
+                    width: outW,
+                    height: outH,
+                    drawOverlay,
+                    filename: `dead4rat_${stamp()}.png`,
+                }).then((res) => {
+                    if (!res) return;
+                    this.notify(full ? `Snapshot saved (${c.width}×${c.height})`
+                        : `Snapshot saved (${w}×${h}, rendered at ${c.width}×${c.height}) — QUALITY HIGH gives full detail`);
+                });
+                return;
+            }
+            const out = document.createElement('canvas');
+            out.width = outW; out.height = outH;
+            const ctx = out.getContext('2d');
+            ctx.imageSmoothingQuality = 'high';
+            ctx.drawImage(c, 0, 0, outW, outH);
+            this._drawTrackingOverlay(ctx, outW, outH);
+            out.toBlob((blob) => {
                 if (!blob) return;
                 download(blob, `dead4rat_${stamp()}.png`);
-                this.notify(full ? `Snapshot saved (${c.width}×${c.height})`
-                    : `Snapshot saved (${w}×${h}, rendered at ${c.width}×${c.height}) — QUALITY HIGH gives full detail`);
+                this.notify(`Snapshot saved (${outW}×${outH})`);
             }, 'image/png');
         });
     }
 
     toggleRecord() {
-        if (this.recording) { this._rec && this._rec.stop(); return; }
-        if (typeof MediaRecorder === 'undefined') { this.notify('Recording is not supported in this browser', 'warn'); return; }
-        const types = ['video/webm;codecs=vp9,opus', 'video/webm;codecs=vp8,opus', 'video/webm', 'video/mp4'];
-        const mimeType = types.find(t => MediaRecorder.isTypeSupported(t)) || '';
-        let stream;
-        if (this.overlay.visible) {
-            // Tracking boxes live on a separate canvas: compose both every frame.
-            const rc = document.createElement('canvas');
-            const rctx = rc.getContext('2d');
-            this._recCompose = (c) => {
-                if (rc.width !== c.width || rc.height !== c.height) { rc.width = c.width; rc.height = c.height; }
-                rctx.drawImage(c, 0, 0);
-                if (this.overlay.visible) rctx.drawImage(this.overlay.canvas, 0, 0, rc.width, rc.height);
-            };
-            stream = rc.captureStream(30);
-        } else {
-            stream = this.canvas.captureStream(30);
-        }
-        // Sound comes from the audio bus, which survives source changes, so
-        // switching mic/file mid-recording (or starting audio later) is recorded too.
-        this.audio.openRecordTap().getAudioTracks().forEach(tr => stream.addTrack(tr));
-        const chunks = [];
-        let rec;
-        try {
-            rec = new MediaRecorder(stream, mimeType ? { mimeType, videoBitsPerSecond: 8e6 } : undefined);
-        } catch (e) {
-            this.audio.closeRecordTap();
+        if (this.recording) {
+            const handle = this._recHandle;
+            this._recHandle = null;
             this._recCompose = null;
-            this.notify('This browser could not start recording', 'warn');
+            if (!handle) { this.recording = false; this.emit(); return; }
+            handle.stop().then(({ blob, ext }) => {
+                if (window.D4RCapture) window.D4RCapture.downloadBlob(blob, `dead4rat_${stamp()}.${ext}`);
+                else download(blob, `dead4rat_${stamp()}.${ext}`);
+                this.notify(`Recording saved (${ext.toUpperCase()})`);
+            }).catch((err) => {
+                this.notify((err && err.message) || 'Recording failed', 'warn');
+            }).finally(() => {
+                this.recording = false;
+                this.audio.closeRecordTap();
+                if (this._gov) { this._gov.setRecording(false); this._applyQuality(); }
+                this.emit();
+            });
             return;
         }
-        rec.ondataavailable = (e) => { if (e.data.size) chunks.push(e.data); };
-        rec.onstop = () => {
-            this.recording = false;
-            this._recCompose = null;
-            this.audio.closeRecordTap();
-            const type = rec.mimeType || 'video/webm';
-            download(new Blob(chunks, { type }), `dead4rat_${stamp()}.${type.includes('mp4') ? 'mp4' : 'webm'}`);
-            this.notify('Recording saved');
+        if (!window.D4RCapture) { this.notify('Capture module unavailable', 'warn'); return; }
+        // Lock render quality to 100% before starting so exported video is always sharp.
+        if (this._gov) { this._gov.setRecording(true); this._applyQuality(); }
+        const audioTap = this.audio.openRecordTap();
+        const { w, h } = this.renderer.disp;
+        try {
+            const handle = window.D4RCapture.startRecording({
+                source: this.canvas,
+                getSource: () => (this._fault && this._fault.canvas) || this.canvas,
+                fps: 30,
+                width: Math.max(this.canvas.width, w),
+                height: Math.max(this.canvas.height, h),
+                audio: audioTap,
+                videoBitsPerSecond: 10_000_000,
+                stableCanvas: true,
+                autoPump: false,
+                drawOverlay: (ctx, ow, oh) => this._drawTrackingOverlay(ctx, ow, oh),
+            });
+            this._recHandle = handle;
+            this.recording = true;
+            this._recStart = performance.now();
             this.emit();
-        };
-        rec.start(1000);
-        this._rec = rec;
-        this.recording = true;
-        this._recStart = performance.now();
-        this.emit();
+        } catch (e) {
+            this.audio.closeRecordTap();
+            if (this._gov) { this._gov.setRecording(false); this._applyQuality(); }
+            this.notify((e && e.message) || 'This browser could not start recording', 'warn');
+        }
     }
 
     toggleFullscreen() {
@@ -536,7 +605,9 @@ class Deck {
     shareLink() {
         const url = `${location.origin}${location.pathname}?look=${D.encodeLook(this.look)}`;
         const done = () => this.notify('Link copied — anyone opening it gets this look');
-        if (navigator.clipboard && navigator.clipboard.writeText) {
+        if (window.D4RShare) {
+            window.D4RShare.copyText(url).then((ok) => { if (ok) done(); else window.prompt('Copy this link:', url); });
+        } else if (navigator.clipboard && navigator.clipboard.writeText) {
             navigator.clipboard.writeText(url).then(done, () => { window.prompt('Copy this link:', url); });
         } else {
             window.prompt('Copy this link:', url);
@@ -625,8 +696,13 @@ class Deck {
         this._stepGesture(t, dt);
         this._dt = dt;
         this.renderer.render(this._frame(t, camMap, maskOn && this.mask.version > 0));
-        if (this._recCompose) this.renderer.snapshot(this._recCompose);
+        if (this._fault) this._fault.capture();
         this._drawOverlay();
+        if (this._recHandle) {
+            const faultCanvas = this._fault && this._fault.canvas;
+            if (faultCanvas) this._recHandle.pushFrame(faultCanvas);
+            else this._recHandle.pushFrame(this.canvas);
+        }
         for (const fn of this._frameSubs) fn(this);
         this._governor(t, dt);
     }

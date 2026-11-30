@@ -17,7 +17,7 @@
     <link rel="stylesheet" href="ui-kit/d4r-tokens.css?v=799b1bca">
     <link rel="stylesheet" href="ui-kit/d4r-shell.css?v=fd1d2f5b">
     <link rel="stylesheet" href="ui-kit/fault/d4r-fault.css?v=8c8f5ab1">
-    <link rel="stylesheet" href="style.css?v=394dd97a">
+    <link rel="stylesheet" href="style.css?v=57d527b2">
 
     <script src="https://unpkg.com/react@18.3.1/umd/react.production.min.js" crossorigin></script>
     <script src="https://unpkg.com/react-dom@18.3.1/umd/react-dom.production.min.js" crossorigin></script>
@@ -34,15 +34,20 @@
     <script src="engine/state.js?v=4313a646"></script>
     <script src="engine/renderer.js?v=c446469e"></script>
     <script src="engine/audio.js?v=b0a491d6"></script>
-    <script src="engine/camera.js?v=4e9caea0"></script>
+    <script src="engine/camera.js?v=0abba1b9"></script>
     <script src="engine/media.js?v=0d24a6fa"></script>
     <script src="engine/tracking.js?v=593439cc"></script>
     <script src="engine/ai.js?v=8823a92b"></script>
     <script src="engine/scenes.js?v=86052f0c"></script>
-    <script src="engine/deck.js?v=f7f46d11"></script>
+    <!-- Shared DEAD4RAT ui-kit foundation (capture, share, idle, quality, FAULT). -->
+    <script src="ui-kit/d4r-capture.js?v=d2d912d6"></script>
+    <script src="ui-kit/d4r-share.js?v=f2fdbf61"></script>
+    <script src="ui-kit/d4r-idle.js?v=1ebb921e"></script>
+    <script src="ui-kit/d4r-quality.js?v=e67fb23f"></script>
+    <script src="engine/deck.js?v=ef3d584b"></script>
     <!-- FAULT layer (MIT, JAS.BLACK): engine plus the shared DEAD4RAT wrapper, off until turned on. -->
     <script src="ui-kit/fault/fault-engine.js?v=6e1d629c"></script>
-    <script src="ui-kit/fault/d4r-fault.js?v=a2e3ac86"></script>
+    <script src="ui-kit/fault/d4r-fault.js?v=a3d534be"></script>
 
     <!-- UI: ui.bundle.js is ui/*.jsx precompiled by `npm run build`.
          Add ?dev to the URL (or delete the bundle) to compile ui/*.jsx in the
@@ -62,7 +67,7 @@
         }
         if (/[?&]dev\b/.test(location.search)) return dev();
         var s = document.createElement('script');
-        s.src = 'ui.bundle.js?v=8a862009';
+        s.src = 'ui.bundle.js?v=e0fbbeeb';
         s.onerror = dev;
         document.body.appendChild(s);
     })();

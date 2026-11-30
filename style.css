@@ -39,6 +39,9 @@ body {
     -webkit-tap-highlight-color: transparent;
 }
 body.idle, body.idle * { cursor: none !important; }
+body.is-idle .scenebar { opacity: 0; pointer-events: none; transition: opacity 0.85s ease-in; }
+body.is-idle #stage, body.is-idle .d4r-fault-canvas { cursor: none; }
+.scenebar { transition: opacity 0.18s ease-out; }
 button, input, select { font: inherit; color: inherit; }
 button { cursor: pointer; }
 :focus-visible { outline: 1px solid #FFFFFF; outline-offset: 2px; }

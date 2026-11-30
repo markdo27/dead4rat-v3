@@ -22,11 +22,15 @@ export interface D4RFaultHandle {
   setEnabled(on: boolean): void;
   setLook(id: string): void;
   destroy(): void;
+  /** The rendered FAULT overlay canvas while FAULT is on and ready, or null otherwise. */
+  readonly canvas: HTMLCanvasElement | null;
   readonly state: { on: boolean; look: string; broken: boolean; scale: number };
 }
 
 export interface D4RFaultApi {
   mount(options: D4RFaultMountOptions): D4RFaultHandle;
+  /** Returns the active FAULT canvas mounted on `source` (or any active one if omitted). */
+  activeCanvas(source?: HTMLCanvasElement | null): HTMLCanvasElement | null;
   readonly looks: readonly D4RFaultLook[];
   readonly version: string;
 }

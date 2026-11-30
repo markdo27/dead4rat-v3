@@ -14,32 +14,70 @@ class Camera {
         this.on = false;
         this.mirror = true;
         this.error = '';
+        this.devices = [];
+        this.deviceId = '';
+        this.onDevicesChange = null;
         this._fresh = true;
+        this._reqId = 0;
         this._rvfc = 'requestVideoFrameCallback' in HTMLVideoElement.prototype;
         this._frameCb = () => {
             this._fresh = true;
             if (this.on) this.video.requestVideoFrameCallback(this._frameCb);
         };
+        if (navigator.mediaDevices && navigator.mediaDevices.addEventListener) {
+            navigator.mediaDevices.addEventListener('devicechange', () => { this.refreshDevices(); });
+        }
     }
 
-    async start() {
+    async refreshDevices() {
+        if (!navigator.mediaDevices || !navigator.mediaDevices.enumerateDevices) return this.devices;
+        try {
+            const list = (await navigator.mediaDevices.enumerateDevices()).filter(d => d.kind === 'videoinput');
+            this.devices = list;
+            if (this.onDevicesChange) this.onDevicesChange(list);
+        } catch (e) { /* ignore enumeration errors */ }
+        return this.devices;
+    }
+
+    async start(deviceId) {
         this.error = '';
         if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
             this.error = 'Camera needs https or localhost';
             return false;
         }
+        const targetId = deviceId !== undefined ? deviceId : this.deviceId;
+        const req = ++this._reqId;
+        this.stop();
+        const base = { width: { ideal: 1280 }, height: { ideal: 720 }, frameRate: { ideal: 30 } };
+        const tryOpen = (id) => navigator.mediaDevices.getUserMedia({
+            video: id ? { ...base, deviceId: { exact: id } } : { ...base, facingMode: 'user' },
+            audio: false,
+        });
         try {
-            const stream = await navigator.mediaDevices.getUserMedia({
-                video: { width: { ideal: 1280 }, height: { ideal: 720 }, frameRate: { ideal: 30 } }, audio: false,
-            });
+            let stream;
+            try {
+                stream = await tryOpen(targetId);
+            } catch (e) {
+                if (targetId && e && (e.name === 'OverconstrainedError' || e.name === 'NotFoundError')) {
+                    stream = await tryOpen('');
+                } else {
+                    throw e;
+                }
+            }
+            if (req !== this._reqId) { stream.getTracks().forEach(t => t.stop()); return false; }
             this.video.srcObject = stream;
             this.video.muted = true;
             this.video.playsInline = true;
             await this.video.play().catch(() => {});
             this.on = true;
+            const activeId = stream.getVideoTracks()[0]?.getSettings?.()?.deviceId || '';
+            if (activeId) this.deviceId = activeId;
+            await this.refreshDevices();
+            if (!this.deviceId && this.devices[0]) this.deviceId = this.devices[0].deviceId;
             if (this._rvfc) this.video.requestVideoFrameCallback(this._frameCb);
             return true;
         } catch (e) {
+            if (req !== this._reqId) return false;
             this.error = e && e.name === 'NotAllowedError' ? 'Camera permission denied' : 'No camera found';
             console.warn('[Camera]', e);
             return false;
