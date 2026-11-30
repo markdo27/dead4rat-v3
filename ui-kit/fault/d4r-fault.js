@@ -173,8 +173,8 @@
       }
       lastHost = now;
       if (!state.on || scaleStep >= SCALE_STEPS.length - 1 || !hostEma) return;
-      // Without a baseline measured with FAULT off (auto mode), only step down when the host is clearly slow.
-      const limit = baseline ? Math.min(SLOW_FPS, baseline * 0.8) : SLOW_FPS * 0.6;
+      // Auto mode has no baseline (no loop runs while off), so it falls back to SLOW_FPS. The step resets on each turn-on.
+      const limit = baseline ? Math.min(SLOW_FPS, baseline * 0.8) : SLOW_FPS;
       if (1000 / hostEma >= limit) { slowSince = 0; return; }
       if (!slowSince) slowSince = now;
       else if (now - slowSince > SLOW_WINDOW_MS) { scaleStep += 1; slowSince = 0; layoutKey = ''; }
